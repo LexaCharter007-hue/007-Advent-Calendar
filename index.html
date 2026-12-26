@@ -769,6 +769,287 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
   document.head.append(style);
 })();
+</script>
+<script>
+(function() {
+  // Przycisk pod planszą
+  const sharePanel = document.createElement('div');
+  sharePanel.style.cssText = `
+    text-align: center;
+    margin: 18px 0;
+  `;
+
+  sharePanel.hidden = true;
+
+  const openButton = document.createElement('button');
+  openButton.type = 'button';
+  openButton.textContent = 'Udostępnij wynik dnia';
+
+  sharePanel.append(openButton);
+  document.querySelector('.board-wrap').after(sharePanel);
+
+  // Okno podglądu grafiki
+  const dialog = document.createElement('dialog');
+  dialog.style.cssText = `
+    width: min(94vw, 460px);
+    max-height: 92vh;
+    overflow: auto;
+    background: #10161d;
+    color: #f7f2e7;
+    border: 1px solid #d7b66b66;
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+  `;
+
+  dialog.innerHTML = `
+    <h2 style="font-weight:normal;color:#d7b66b">
+      Wynik dnia
+    </h2>
+
+    <img id="sharePreview"
+      alt="Grafika wyniku dnia"
+      style="width:100%;height:auto;border-radius:6px">
+
+    <div style="
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      gap:8px;
+      margin-top:14px
+    ">
+      <button id="nativeShare" type="button" hidden>
+        Udostępnij
+      </button>
+
+      <button id="saveShare" type="button">
+        Zapisz PNG
+      </button>
+
+      <button id="closeShare" type="button">
+        Zamknij
+      </button>
+    </div>
+
+    <p id="shareStatus" role="status"></p>
+  `;
+
+  document.body.append(dialog);
+
+  const preview = dialog.querySelector('#sharePreview');
+  const nativeButton = dialog.querySelector('#nativeShare');
+  const saveButton = dialog.querySelector('#saveShare');
+  const status = dialog.querySelector('#shareStatus');
+
+  let imageFile = null;
+  let imageUrl = null;
+  let latestDay = null;
+
+  // Ostatnie odkryte okienko
+  function updateShareButton() {
+    const record = activeRecord(false);
+
+    latestDay = record?.opened?.length
+      ? record.opened[record.opened.length - 1]
+      : null;
+
+    sharePanel.hidden = !latestDay;
+  }
+
+  // Wczytywanie plakatu z projektu
+  function loadPoster(title) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(
+        new Error('Nie udało się wczytać plakatu.')
+      );
+
+      img.src = 'posters/' + encodeURIComponent(
+        title + '.webp'
+      );
+    });
+  }
+
+  // Dopasowanie długiego tytułu
+  function fitTitle(ctx, title, maxWidth) {
+    let size = 58;
+
+    do {
+      ctx.font = `bold ${size}px Arial`;
+      if (ctx.measureText(title).width <= maxWidth) {
+        break;
+      }
+      size -= 2;
+    } while (size > 26);
+  }
+
+  // Tworzenie grafiki
+  async function generateImage(day, year, title, isTrial) {
+    const img = await loadPoster(title);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1000;
+    canvas.height = 1320;
+
+    const ctx = canvas.getContext('2d');
+
+    // Czarne tło
+    ctx.fillStyle = '#101010';
+    ctx.fillRect(0, 0, 1000, 1320);
+
+    // Plakat 1000 × 1000
+    ctx.drawImage(img, 0, 0, 1000, 1000);
+
+    // Złota linia
+    ctx.fillStyle = '#d7b66b';
+    ctx.fillRect(70, 1024, 860, 2);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Nazwa kalendarza
+    ctx.font = '32px Arial';
+    ctx.fillStyle = '#dfb943';
+    ctx.fillText('007 Advent Calendar', 500, 1065);
+
+    // Dzień i sezon
+    const dayLabel = day === 7 ? '007' : day;
+
+    ctx.font = '26px Arial';
+    ctx.fillStyle = '#cccccc';
+    ctx.fillText(
+      `Day ${dayLabel} · Season ${year}`,
+      500, 1114
+    );
+
+    // Tytuł filmu
+    ctx.fillStyle = '#ffffff';
+    const displayTitle = title.toUpperCase();
+
+    fitTitle(ctx, displayTitle, 900);
+    ctx.fillText(displayTitle, 500, 1180);
+
+    // Podpis
+    ctx.font = '25px Arial';
+    ctx.fillStyle = '#bbbbbb';
+    ctx.fillText('My Bond Marathon', 500, 1250);
+
+    if (isTrial) {
+      ctx.font = '18px Arial';
+      ctx.fillStyle = '#d7b66b';
+      ctx.fillText('Test mode', 500, 1290);
+    }
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Nie udało się utworzyć PNG.'));
+      }, 'image/png');
+    });
+  }
+
+  // Otwieranie podglądu
+  openButton.addEventListener('click', async () => {
+    const record = activeRecord(false);
+
+    if (!record || !record.opened.includes(latestDay)) {
+      return;
+    }
+
+    const day = latestDay;
+    const title = record.assignment[day - 1];
+
+    openButton.disabled = true;
+
+    try {
+      const blob = await generateImage(
+        day, activeYear, title, trial
+      );
+
+      imageFile = new File(
+        [blob],
+        `007-Season-${activeYear}-Day-${day}.png`,
+        { type: 'image/png' }
+      );
+
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+
+      imageUrl = URL.createObjectURL(blob);
+      preview.src = imageUrl;
+      status.textContent = '';
+
+      let canShare = false;
+
+      try {
+        canShare = !!navigator.canShare &&
+          navigator.canShare({ files: [imageFile] });
+      } catch {}
+
+      nativeButton.hidden = !canShare;
+      nativeButton.style.display = canShare ? '' : 'none';
+
+      dialog.showModal();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      openButton.disabled = false;
+    }
+  });
+
+  // Udostępnianie przez system telefonu
+  nativeButton.addEventListener('click', async () => {
+    if (!imageFile || !navigator.share) return;
+
+    try {
+      await navigator.share({
+        files: [imageFile],
+        title: '007 Advent Calendar'
+      });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        status.textContent =
+          'Udostępnianie jest niedostępne. Zapisz PNG.';
+      }
+    }
+  });
+
+  // Zapis grafiki
+  saveButton.addEventListener('click', () => {
+    if (!imageFile || !imageUrl) return;
+
+    const link = document.createElement('a');
+    link.href = imageUrl;
+    link.download = imageFile.name;
+
+    document.body.append(link);
+    link.click();
+    link.remove();
+  });
+
+  dialog.querySelector('#closeShare')
+    .addEventListener('click', () => dialog.close());
+
+  dialog.addEventListener('close', () => {
+    preview.removeAttribute('src');
+
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+
+    imageUrl = null;
+    imageFile = null;
+  });
+
+  // Aktualizacja po odkryciu okienka
+  const previousRefresh = refresh;
+
+  refresh = function() {
+    previousRefresh();
+    updateShareButton();
+  };
+
+  updateShareButton();
+})();
 </script>  
 </body></html>
 
