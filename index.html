@@ -1438,47 +1438,78 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     slideHint.textContent = playing ? 'Dotknij grafiki lub naciśnij spację, aby wstrzymać pokaz.' : 'Pokaz wstrzymany · dotknij grafiki lub naciśnij spację, aby wznowić.';
   }
 
+  let displayedSlide = -1;
+
+  function getSlideBlob(index) {
+    const cache = slideCache;
+    if (!cache.has(index)) {
+      const promise = index < 25
+        ? window.bondGenerateDayImage(index + 1, slideYear, slideRecord.assignment[index], slideTrial)
+        : index === 25
+          ? generateSeasonList(slideRecord, slideYear, slideTrial)
+          : generateCertificate(slideYear, slideTrial);
+      cache.set(index, promise);
+      promise.catch(() => cache.delete(index));
+    }
+    return cache.get(index);
+  }
+
+  function preloadSlideImage(url) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Nie udało się wyświetlić grafiki.'));
+      image.src = url;
+    });
+  }
+
   async function renderSlide() {
     stopSlideTimer();
     const token = ++slideToken;
     const index = slideIndex;
-    updateSlideControls();
-    status.textContent = 'Przygotowywanie slajdu…';
-    preview.removeAttribute('src');
-    preview.alt = 'Podgląd slajdu sezonu';
+    let pendingUrl = null;
     saveSlide.disabled = true;
     shareButton.hidden = true;
     shareButton.style.display = 'none';
-    certificateFile = null;
-    if (certificateUrl) URL.revokeObjectURL(certificateUrl);
-    certificateUrl = null;
-    try {
-      if (!slideCache.has(index)) {
-        const promise = index < 25
-          ? window.bondGenerateDayImage(index + 1, slideYear, slideRecord.assignment[index], slideTrial)
-          : index === 25
-            ? generateSeasonList(slideRecord, slideYear, slideTrial)
-            : generateCertificate(slideYear, slideTrial);
-        slideCache.set(index, promise);
-        promise.catch(() => slideCache.delete(index));
+    status.textContent = '';
+    if (displayedSlide < 0) preview.style.visibility = 'hidden';
+
+    // Krótkie przejścia nie pokazują komunikatu ładowania.
+    const loadingTimer = setTimeout(() => {
+      if (token === slideToken && previewDialog.open) {
+        status.textContent = 'Przygotowywanie slajdu…';
       }
-      const blob = await slideCache.get(index);
+    }, 350);
+
+    try {
+      const blob = await getSlideBlob(index);
       if (token !== slideToken || !previewDialog.open) return;
+      pendingUrl = URL.createObjectURL(blob);
+      await preloadSlideImage(pendingUrl);
+      if (token !== slideToken || !previewDialog.open) return;
+
       const suffix = index < 25 ? 'Window-' + String(index + 1).padStart(2, '0') :
         index === 25 ? 'Film-Order' : 'Certificate';
-      certificateFile = new File([blob], '007-' + slideYear + '-' + suffix + (slideTrial ? '-Test' : '') + '.png', { type: 'image/png' });
-      certificateUrl = URL.createObjectURL(blob);
+      const file = new File([blob], '007-' + slideYear + '-' + suffix + (slideTrial ? '-Test' : '') + '.png', { type: 'image/png' });
+      const oldUrl = certificateUrl;
+      certificateUrl = pendingUrl;
+      pendingUrl = null;
+      certificateFile = file;
       preview.src = certificateUrl;
       preview.alt = index < 25 ? 'Grafika okienka ' + (index + 1) :
         index === 25 ? 'Lista filmów w kolejności losowania' : 'Certyfikat ukończenia sezonu';
+      preview.style.visibility = 'visible';
+      displayedSlide = index;
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
       status.textContent = '';
       saveSlide.disabled = false;
       let canShare = false;
-      try { canShare = !!navigator.canShare && navigator.canShare({ files: [certificateFile] }); } catch {}
+      try { canShare = !!navigator.canShare && navigator.canShare({ files: [file] }); } catch {}
       shareButton.hidden = !canShare;
       shareButton.style.display = canShare ? '' : 'none';
       if (slideIndex === totalSlides - 1) playing = false;
       updateSlideControls();
+      if (index + 1 < totalSlides) getSlideBlob(index + 1).catch(() => {});
       if (playing) {
         slideTimer = setTimeout(() => {
           if (previewDialog.open && slideIndex < totalSlides - 1) {
@@ -1488,13 +1519,29 @@ if (oldToolbar && oldToolbar.children.length === 0) {
         }, 5000);
       }
     } catch (error) {
-      if (token !== slideToken) return;
+      if (token !== slideToken || !previewDialog.open) return;
       playing = false;
+      if (displayedSlide >= 0) {
+        slideIndex = displayedSlide;
+        saveSlide.disabled = false;
+        let canShare = false;
+        try { canShare = !!certificateFile && !!navigator.canShare && navigator.canShare({ files: [certificateFile] }); } catch {}
+        shareButton.hidden = !canShare;
+        shareButton.style.display = canShare ? '' : 'none';
+      }
       updateSlideControls();
-      status.textContent = error.message || 'Nie udało się przygotować slajdu.';
+      status.textContent = 'Nie udało się wczytać slajdu ' + (index + 1) + '.';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Spróbuj ponownie';
+      retry.style.marginLeft = '8px';
+      retry.addEventListener('click', () => { slideIndex = index; renderSlide(); });
+      status.append(retry);
+    } finally {
+      clearTimeout(loadingTimer);
+      if (pendingUrl) URL.revokeObjectURL(pendingUrl);
     }
   }
-
   certificateButton.addEventListener('click', () => {
     const record = readRecord(certificateYear, certificateTrial);
     if (!record || record.watched.length !== 25 || record.assignment.length !== 25) {
@@ -1506,6 +1553,8 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     slideTrial = certificateTrial;
     slideCache = new Map();
     slideIndex = 0;
+    displayedSlide = -1;
+    preview.style.visibility = 'hidden';
     playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     previewDialog.showModal();
     previewDialog.focus();
