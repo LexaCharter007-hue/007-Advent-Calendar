@@ -195,7 +195,117 @@ host.append(wrap);})}
 document.querySelectorAll('.nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===btn));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===btn.dataset.view+'View'))}));
 document.querySelector('#trialToggle').addEventListener('change',e=>{trial=e.target.checked;localStorage.setItem('bond:trialMode',String(trial));refresh()});document.querySelector('#resetTrial').addEventListener('click',()=>{localStorage.removeItem('bond:trial');trial=true;localStorage.setItem('bond:trialMode','true');refresh()});
 document.querySelector('#shuffle').addEventListener('click',()=>saveLayout(layout(Date.now())));document.querySelector('#resetLayout').addEventListener('click',()=>{localStorage.removeItem('bondCalendarLayoutV2');refresh()});poster.addEventListener('change',()=>{localStorage.setItem('bondCalendarPoster',poster.value);setPoster()});const savedPoster=localStorage.getItem('bondCalendarPoster');if(films.includes(savedPoster))poster.value=savedPoster;window.addEventListener('resize',()=>{setPoster()});refresh();
-</script></body></html>
+</script>
+
+<script>
+// Historia poprzednich sezonów
+const historyLine = document.createElement('p');
+historyLine.id = 'seasonHistory';
+historyLine.style.cssText = `
+  color: #d7b66b;
+  font: 16px/1.5 Georgia, serif;
+  margin: 20px 0 0;
+  white-space: pre-line;
+`;
+
+document.querySelector('.reveal-inner').append(historyLine);
+
+// Dodatkowy przycisk do testowania historii
+const archiveButton = document.createElement('button');
+archiveButton.type = 'button';
+archiveButton.textContent = 'Zapisz próbny sezon jako poprzedni';
+
+document.querySelector('.trial-strip').append(archiveButton);
+
+function updateArchiveButton() {
+  archiveButton.hidden = !trial;
+}
+
+updateArchiveButton();
+
+document.querySelector('#trialToggle')
+  .addEventListener('change', updateArchiveButton);
+
+document.querySelector('#resetTrial')
+  .addEventListener('click', updateArchiveButton);
+
+archiveButton.addEventListener('click', () => {
+  const record = readRecord(activeYear, true);
+
+  if (!record || !record.opened.length) {
+    alert('Najpierw odkryj przynajmniej jedno próbne okienko.');
+    return;
+  }
+
+  const key = 'bond:trial:archive:' + activeYear;
+
+  if (localStorage.getItem(key) &&
+      !confirm('Zastąpić poprzednią kopię próbną?')) {
+    return;
+  }
+
+  localStorage.setItem(key, JSON.stringify(record));
+
+  alert(
+    'Zapisano próbny sezon ' + activeYear +
+    '. Możesz teraz zresetować wersję próbną i sprawdzić kolejny sezon.'
+  );
+});
+
+// Zachowujemy dotychczasowy ekran odkrywania
+const originalShowReveal = showReveal;
+
+showReveal = function(day, name) {
+  originalShowReveal(day, name);
+  historyLine.textContent = '';
+
+  let previousRecord = null;
+  let previousYear;
+
+  if (trial) {
+    // W próbie symulujemy kolejny rok
+    previousYear = activeYear;
+
+    try {
+      previousRecord = JSON.parse(
+        localStorage.getItem(
+          'bond:trial:archive:' + previousYear
+        ) || 'null'
+      );
+    } catch {
+      previousRecord = null;
+    }
+
+    // Jeśli brak kopii próbnej, sprawdzamy prawdziwy sezon
+    if (!previousRecord) {
+      previousRecord = readRecord(previousYear, false);
+    }
+
+    document.querySelector('#revealDay').textContent =
+      `Dzień ${day === 7 ? '007' : String(day).padStart(2, '0')} · Próba ${activeYear + 1}`;
+  } else {
+    previousYear = activeYear - 1;
+    previousRecord = readRecord(previousYear, false);
+  }
+
+  // Pokazujemy wyłącznie wcześniej odkryty film
+  if (
+    previousRecord &&
+    previousRecord.opened.includes(day) &&
+    previousRecord.assignment[day - 1]
+  ) {
+    historyLine.textContent =
+      `Tego dnia w ${previousYear}\n` +
+      previousRecord.assignment[day - 1];
+
+    // Dajemy więcej czasu na przeczytanie historii
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(closeReveal, 6500);
+  }
+};
+
+</script>
+</body></html>
 
 
 
