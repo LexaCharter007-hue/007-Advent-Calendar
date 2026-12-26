@@ -1739,18 +1739,60 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       }));
   }
 
-  function encodeCode(data) {
-    const bytes = new TextEncoder()
-      .encode(JSON.stringify(data));
+  // B1 uses a permanent film order. Do not reorder this list.
+  const codeFilms = [
+    "Dr. No", "From Russia with Love", "Goldfinger", "Thunderball",
+    "You Only Live Twice", "On Her Majesty's Secret Service",
+    "Diamonds are Forever", "Live and Let Die",
+    "The Man with the Golden Gun", "The Spy Who Loved Me", "Moonraker",
+    "For Your Eyes Only", "Octopussy", "A View to a Kill",
+    "The Living Daylights", "Licence to Kill", "GoldenEye",
+    "Tomorrow Never Dies", "The World Is Not Enough", "Die Another Day",
+    "Casino Royale", "Quantum of Solace", "Skyfall", "Spectre", "No Time to Die"
+  ];
+  const codeAlphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-    return 'B007-' + btoa(
-      Array.from(bytes, byte =>
-        String.fromCharCode(byte)
-      ).join('')
-    );
+  function encodeCode(data) {
+    const days = Array(25).fill('Z');
+    data.entries.forEach(entry => {
+      const index = codeFilms.indexOf(entry.film);
+      if (index >= 0 && Number.isInteger(entry.day) &&
+          entry.day >= 1 && entry.day <= 25 &&
+          dayAvailable(data.year, entry.day)) {
+        days[entry.day - 1] = codeAlphabet[index];
+      }
+    });
+    const groups = days.join('').match(/.{5}/g);
+    return 'B1-' + data.year + '-' + groups.join('-');
   }
 
   function decodeCode(code) {
+    const compactCode = code.trim().replace(/\s/g, '').toUpperCase();
+    if (compactCode.startsWith('B1-')) {
+      const match = compactCode.match(/^B1-(\d{4})-([A-Z0-9-]+)$/);
+      if (!match) throw new Error('Nieprawidłowy krótki kod.');
+      const year = Number(match[1]);
+      const symbols = match[2].replace(/-/g, '');
+      if (year < 1900 || year > 9999 || symbols.length !== 25) {
+        throw new Error('Nieprawidłowy rok lub długość kodu B1.');
+      }
+      const entries = [];
+      const seenFilms = new Set();
+      for (let i = 0; i < symbols.length; i++) {
+        const symbol = symbols[i];
+        if (symbol === 'Z') continue;
+        const index = codeAlphabet.indexOf(symbol);
+        const day = i + 1;
+        if (index < 0 || index >= codeFilms.length ||
+            !dayAvailable(year, day) || seenFilms.has(index)) {
+          throw new Error('Kod zawiera nieprawidłowy film lub dzień.');
+        }
+        seenFilms.add(index);
+        entries.push({ day, film: codeFilms[index] });
+      }
+      return { version: 1, year, entries };
+    }
+
     if (!code.startsWith('B007-') || code.length > 20000) {
       throw new Error('Nieprawidłowy kod.');
     }
