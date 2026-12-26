@@ -185,6 +185,82 @@
 #calendarStatus p { margin: 6px 0 0; }
 
 </style>
+<style>
+.bond-show-dialog {
+  box-sizing: border-box;
+  width: min(96vw, 1100px) !important;
+  max-width: none !important;
+  height: min(94vh, 1050px) !important;
+  height: min(94dvh, 1050px) !important;
+  max-height: none !important;
+  padding: clamp(12px, 2vw, 22px) !important;
+  overflow: auto !important;
+}
+.bond-show-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.bond-show-dialog h2 {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: clamp(20px, 3vw, 28px);
+}
+.bond-show-dialog .slide-controls {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(6px, 2vw, 14px);
+  flex: 0 0 auto;
+  margin: 0 !important;
+}
+.bond-show-dialog .slide-count {
+  text-align: center;
+  font: clamp(12px, 1.8vw, 16px)/1.3 Arial, sans-serif;
+  color: #eee;
+  overflow-wrap: anywhere;
+}
+.bond-show-dialog #certificatePreview {
+  flex: 1 1 0;
+  width: 100% !important;
+  height: 0 !important;
+  min-height: 0;
+  object-fit: contain;
+  cursor: pointer;
+}
+.bond-show-dialog .slide-hint {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #b7b7b7;
+  font: 12px/1.35 Arial, sans-serif;
+}
+.bond-show-dialog .slide-actions {
+  flex: 0 0 auto;
+  margin: 0 !important;
+}
+.bond-show-dialog #certificateStatus {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.bond-show-dialog #certificateStatus:empty { display: none; }
+.bond-show-dialog button {
+  min-height: 38px;
+  height: auto;
+  padding: 7px 12px;
+}
+@media (max-width: 600px) {
+  .bond-show-dialog {
+    width: 96vw !important;
+    padding: 12px !important;
+  }
+  .bond-show-dialog .slide-controls button,
+  .bond-show-dialog .slide-actions button {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+}
+</style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
@@ -1232,18 +1308,25 @@ if (oldToolbar && oldToolbar.children.length === 0) {
   // Generowanie po kliknięciu
   // Pokaz sezonu i karta z kolejnością losowania
   const slideControls = document.createElement('div');
-  slideControls.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:12px 0';
+  previewDialog.classList.add('bond-show-dialog');
+  previewDialog.tabIndex = -1;
+  slideControls.className = 'slide-controls';
   slideControls.innerHTML =
     '<button type="button" class="slide-prev">Poprzedni</button>' +
     '<span class="slide-count" aria-live="polite"></span>' +
-    '<button type="button" class="slide-next">Następny</button>' +
-    '<button type="button" class="slide-play">Pauza</button>';
+    '<button type="button" class="slide-next">Następny</button>';
   preview.before(slideControls);
   previewDialog.querySelector('h2').textContent = 'Pokaz pamiątkowy sezonu';
   const prevSlide = slideControls.querySelector('.slide-prev');
   const nextSlide = slideControls.querySelector('.slide-next');
-  const playSlide = slideControls.querySelector('.slide-play');
   const slideCount = slideControls.querySelector('.slide-count');
+  const slideHint = document.createElement('p');
+  slideHint.className = 'slide-hint';
+  preview.after(slideHint);
+  preview.setAttribute('role', 'button');
+  preview.tabIndex = 0;
+  preview.setAttribute('aria-label', 'Wstrzymaj lub wznów pokaz');
+  previewDialog.querySelector('#saveCertificate').parentElement.classList.add('slide-actions');
   const saveSlide = previewDialog.querySelector('#saveCertificate');
   saveSlide.textContent = 'Zapisz slajd PNG';
   const totalSlides = 27;
@@ -1327,7 +1410,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       (slideIndex === 25 ? ' · Kolejność filmów' : slideIndex === 26 ? ' · Certyfikat' : ' · Okienko ' + (slideIndex === 6 ? '007' : String(slideIndex + 1).padStart(2, '0')));
     prevSlide.disabled = slideIndex === 0;
     nextSlide.disabled = slideIndex === totalSlides - 1;
-    playSlide.textContent = playing ? 'Pauza' : 'Odtwórz';
+    slideHint.textContent = playing ? 'Dotknij grafiki lub naciśnij spację, aby wstrzymać pokaz.' : 'Pokaz wstrzymany · dotknij grafiki lub naciśnij spację, aby wznowić.';
   }
 
   async function renderSlide() {
@@ -1400,6 +1483,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     slideIndex = 0;
     playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     previewDialog.showModal();
+    previewDialog.focus();
     renderSlide();
   });
   prevSlide.addEventListener('click', () => {
@@ -1408,10 +1492,22 @@ if (oldToolbar && oldToolbar.children.length === 0) {
   nextSlide.addEventListener('click', () => {
     if (slideIndex < totalSlides - 1) { slideIndex++; renderSlide(); }
   });
-  playSlide.addEventListener('click', () => {
+  function togglePlayback() {
     playing = !playing;
     if (playing && slideIndex === totalSlides - 1) slideIndex = 0;
-    renderSlide();
+    if (playing) renderSlide();
+    else {
+      stopSlideTimer();
+      updateSlideControls();
+    }
+  }
+  preview.addEventListener('click', togglePlayback);
+  previewDialog.addEventListener('keydown', (event) => {
+    if (event.code !== 'Space' || event.repeat) return;
+    if (event.target !== preview && event.target !== previewDialog &&
+        event.target.closest('button, input, textarea, select, a')) return;
+    event.preventDefault();
+    togglePlayback();
   });
   previewDialog.addEventListener('close', () => {
     stopSlideTimer();
