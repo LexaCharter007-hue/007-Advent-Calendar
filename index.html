@@ -292,6 +292,22 @@
   }
 }
 </style>
+<style>
+.bond-season-stats {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #d7b66b44;
+  border-radius: 10px;
+  background: #10161d;
+  color: #eee;
+  font: 14px/1.5 Arial, sans-serif;
+}
+.bond-season-stats summary { color: #f0d48c; cursor: pointer; font-size: 16px; }
+.bond-season-stats dl { margin: 12px 0 0; }
+.bond-season-stats dt { color: #d7b66b; font-weight: 600; margin-top: 12px; }
+.bond-season-stats dd { margin: 3px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.bond-season-stats .stats-note { color: #aab0b5; margin: 8px 0 0; }
+</style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
@@ -351,7 +367,7 @@ function saveLayout(coords){localStorage.setItem('bondCalendarLayoutV2',JSON.str
 function refresh(){const coords=JSON.parse(localStorage.getItem('bondCalendarLayoutV2')||'null')||fallback;renderDoors(coords);setPoster();const r=activeRecord(false),today=seasonDay();let msg;if(r?.watched?.length===25)
   msg=`Mission accomplished · Season ${activeYear} · 25/25 filmów obejrzanych.`;
 else if(trial)msg=r?`Wersja próbna · ${r.opened.length} z 25 okienek odkrytych. Możesz otwierać dowolne dni.`:'Wersja próbna · wybierz dowolne okienko, aby sprawdzić kalendarz.';else if(today===0)msg=`Kalendarz otwiera się 30 listopada. Dziś nie można jeszcze odkryć okienka.`;else if(r?.opened.includes(today))msg=`Okienko ${today} jest już odkryty. Następne okienko będzie dostępne jutro.`;else msg=`Dostępne dziś: okienko ${String(today).padStart(2,'0')}. Tylko jedno okienko dziennie.`;document.querySelector('#calendarStatus').textContent=msg;document.querySelector('#trialToggle').checked=trial;renderRegistry()}
-function renderRegistry(){const host=document.querySelector('#registryContent');host.replaceChildren();const years=[];Object.keys(localStorage).filter(k=>k.startsWith('bond:year:')).forEach(k=>{const y=Number(k.slice('bond:year:'.length)),r=readRecord(y,false);if(r)years.push({year:y,r,trial:false})});const tr=readRecord(activeYear,true);if(tr)years.unshift({year:activeYear,r:tr,trial:true});if(!years.length){host.innerHTML='<div class="empty">Rejestr jest pusty. Pierwszy folder roku utworzy się po otwarciu pierwszego okienka 30 listopada. Włącz tryb próbny, aby przetestować rejestr już teraz.</div>';return}years.sort((a,b)=>b.year-a.year||Number(a.trial)-Number(b.trial));years.forEach(({year,r,trial:isTrial})=>{const wrap=document.createElement('section');wrap.className='year-folder';const title=document.createElement('button');title.className='folder-title';title.type='button';title.innerHTML=`<span>▸　${year}${isTrial?' · Wersja próbna':''}</span><span class="folder-meta">${r.opened.length} / 25 odkrytych</span>`;const body=document.createElement('div');body.className='folder-body';const folderKey=isTrial?'trial':String(year);body.hidden=!expandedFolders.has(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`;title.addEventListener('click',()=>{body.hidden=!body.hidden;if(body.hidden)expandedFolders.delete(folderKey);else expandedFolders.add(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`});const pct=Math.round(r.opened.length/25*100);body.innerHTML=`<div class="progress-line"><span>Postęp kalendarza</span><span>${r.opened.length} z 25 · ${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div><div class="registry-list"></div>`;const list=body.querySelector('.registry-list');r.assignment.forEach((film,i)=>{const day=i+1,opened=r.opened.includes(day),row=document.createElement('label');row.className='film-row';row.innerHTML=`<input type="checkbox" ${r.watched.includes(day)?'checked':''} ${opened?'':'disabled'}><span class="day">${day===7 ? '007' : String(day).padStart(2,'0')}</span><span class="film ${r.watched.includes(day)?'watched':''} ${opened?'':'hidden-film'}">${opened?film:'Nieodkryte'}</span>`;const check=row.querySelector('input');check.addEventListener('change', () => {
+function renderRegistry(){const host=document.querySelector('#registryContent');host.replaceChildren();const years=[];Object.keys(localStorage).filter(k=>k.startsWith('bond:year:')).forEach(k=>{const y=Number(k.slice('bond:year:'.length)),r=readRecord(y,false);if(r)years.push({year:y,r,trial:false})});const tr=readRecord(activeYear,true);if(tr)years.unshift({year:activeYear,r:tr,trial:true});if(!years.length){host.innerHTML='<div class="empty">Rejestr jest pusty. Pierwszy folder roku utworzy się po otwarciu pierwszego okienka 30 listopada. Włącz tryb próbny, aby przetestować rejestr już teraz.</div>';return}years.sort((a,b)=>b.year-a.year||Number(a.trial)-Number(b.trial));years.forEach(({year,r,trial:isTrial})=>{const wrap=document.createElement('section');wrap.className='year-folder';const title=document.createElement('button');title.className='folder-title';title.type='button';title.innerHTML=`<span>▸　${year}${isTrial?' · Wersja próbna':''}</span><span class="folder-meta">${r.opened.length} / 25 odkrytych</span>`;const body=document.createElement('div');body.className='folder-body';const folderKey=isTrial?'trial':String(year);body.hidden=!expandedFolders.has(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`;title.addEventListener('click',()=>{body.hidden=!body.hidden;if(body.hidden)expandedFolders.delete(folderKey);else expandedFolders.add(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`});const pct=Math.round(r.opened.length/25*100);body.innerHTML=`<div class="progress-line"><span>Postęp odkrywania kalendarza</span><span>${r.opened.length} z 25 · ${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div><div class="registry-list"></div>`;const list=body.querySelector('.registry-list');r.assignment.forEach((film,i)=>{const day=i+1,opened=r.opened.includes(day),row=document.createElement('label');row.className='film-row';row.innerHTML=`<input type="checkbox" ${r.watched.includes(day)?'checked':''} ${opened?'':'disabled'}><span class="day">${day===7 ? '007' : String(day).padStart(2,'0')}</span><span class="film ${r.watched.includes(day)?'watched':''} ${opened?'':'hidden-film'}">${opened?film:'Nieodkryte'}</span>`;const check=row.querySelector('input');check.addEventListener('change', () => {
   const current = readRecord(year, isTrial);
   const wasComplete = current.watched.length === 25;
 
@@ -2394,8 +2410,173 @@ function normalizeBondRatings(value, opened) {
 })();
 </script>
 
-</body></html>
+<script>
+(function() {
+  // Rok premiery kinowej i główny odtwórca Bonda.
+  const filmDetails = [
+    ["Dr. No", "Sean Connery", 1962],
+    ["From Russia with Love", "Sean Connery", 1963],
+    ["Goldfinger", "Sean Connery", 1964],
+    ["Thunderball", "Sean Connery", 1965],
+    ["You Only Live Twice", "Sean Connery", 1967],
+    ["On Her Majesty's Secret Service", "George Lazenby", 1969],
+    ["Diamonds are Forever", "Sean Connery", 1971],
+    ["Live and Let Die", "Roger Moore", 1973],
+    ["The Man with the Golden Gun", "Roger Moore", 1974],
+    ["The Spy Who Loved Me", "Roger Moore", 1977],
+    ["Moonraker", "Roger Moore", 1979],
+    ["For Your Eyes Only", "Roger Moore", 1981],
+    ["Octopussy", "Roger Moore", 1983],
+    ["A View to a Kill", "Roger Moore", 1985],
+    ["The Living Daylights", "Timothy Dalton", 1987],
+    ["Licence to Kill", "Timothy Dalton", 1989],
+    ["GoldenEye", "Pierce Brosnan", 1995],
+    ["Tomorrow Never Dies", "Pierce Brosnan", 1997],
+    ["The World Is Not Enough", "Pierce Brosnan", 1999],
+    ["Die Another Day", "Pierce Brosnan", 2002],
+    ["Casino Royale", "Daniel Craig", 2006],
+    ["Quantum of Solace", "Daniel Craig", 2008],
+    ["Skyfall", "Daniel Craig", 2012],
+    ["Spectre", "Daniel Craig", 2015],
+    ["No Time to Die", "Daniel Craig", 2021]
+  ];
+  const detailsByTitle = new Map(filmDetails.map(([title, actor, year]) => [title, { actor, year }]));
+  const actorTotals = new Map();
+  filmDetails.forEach(([, actor]) => actorTotals.set(actor, (actorTotals.get(actor) || 0) + 1));
+  const expandedStats = new Set();
 
+  function windowLabel(day) {
+    return day === 7 ? '007' : String(day).padStart(2, '0');
+  }
+  function calculateBondStats(record, otherRecords) {
+    const opened = new Set(Array.isArray(record?.opened) ? record.opened : []);
+    const entries = Array.from({ length: 25 }, (_, i) => {
+      const title = record?.assignment?.[i];
+      const details = detailsByTitle.get(title);
+      return opened.has(i + 1) && details ? { day: i + 1, title, ...details } : null;
+    });
+    let longest = 0, streaks = [], streak = null;
+    function finishStreak() {
+      if (!streak) return;
+      if (streak.length > longest) { longest = streak.length; streaks = []; }
+      if (streak.length === longest) streaks.push(streak);
+      streak = null;
+    }
+    for (const entry of entries) {
+      if (!entry || (streak && streak.actor !== entry.actor)) finishStreak();
+      if (!entry) continue;
+      if (!streak) streak = { actor: entry.actor, start: entry.day, end: entry.day, length: 0 };
+      streak.end = entry.day;
+      streak.length++;
+    }
+    finishStreak();
+
+    let maxGap = -1, gaps = [];
+    const pairs = new Map();
+    for (let i = 1; i < entries.length; i++) {
+      const a = entries[i - 1], b = entries[i];
+      if (!a || !b) continue;
+      const gap = Math.abs(b.year - a.year);
+      if (gap > maxGap) { maxGap = gap; gaps = []; }
+      if (gap === maxGap) gaps.push([a, b]);
+      const key = a.actor + ' → ' + b.actor;
+      pairs.set(key, (pairs.get(key) || 0) + 1);
+    }
+    const maxPair = Math.max(0, ...pairs.values());
+    const topPairs = [...pairs].filter(([, count]) => count === maxPair).map(([pair]) => pair);
+
+    const finishedActors = [];
+    for (const [actor, total] of actorTotals) {
+      const known = entries.filter(entry => entry && entry.actor === actor);
+      if (known.length === total) finishedActors.push({ actor, last: known[known.length - 1] });
+    }
+    const firstFinishDay = finishedActors.length ? Math.min(...finishedActors.map(a => a.last.day)) : null;
+    const firstFinished = finishedActors.filter(a => a.last.day === firstFinishDay);
+
+    const coincidences = [];
+    for (const other of otherRecords) {
+      const otherOpened = new Set(Array.isArray(other.record?.opened) ? other.record.opened : []);
+      for (const entry of entries) {
+        if (entry && otherOpened.has(entry.day) && other.record.assignment?.[entry.day - 1] === entry.title) {
+          coincidences.push({ day: entry.day, title: entry.title, year: other.year });
+        }
+      }
+    }
+    return { count: entries.filter(Boolean).length, longest, streaks, maxGap, gaps,
+      maxPair, topPairs, firstFinished, finishedActors, coincidences };
+  }
+
+  function decorateSeasonStats() {
+    const years = Object.keys(localStorage)
+      .filter(key => /^bond:year:\d{4}$/.test(key))
+      .map(key => Number(key.slice('bond:year:'.length)));
+    document.querySelectorAll('.archive-inner-folder').forEach(folder => {
+      const title = folder.querySelector('.folder-title')?.firstElementChild?.textContent || '';
+      const match = title.match(/\b\d{4}\b/);
+      const body = folder.querySelector('.folder-body');
+      if (!match || !body || body.querySelector('.bond-season-stats')) return;
+      const year = Number(match[0]);
+      const record = readRecord(year, false);
+      if (!record) return;
+      const others = years.filter(y => y !== year).sort((a,b) => b-a)
+        .map(y => ({ year: y, record: readRecord(y, false) })).filter(x => x.record);
+      const stats = calculateBondStats(record, others);
+      const details = document.createElement('details');
+      details.className = 'bond-season-stats';
+      details.open = expandedStats.has(year);
+      details.addEventListener('toggle', () => {
+        if (details.open) expandedStats.add(year);
+        else expandedStats.delete(year);
+      });
+      const summary = document.createElement('summary');
+      summary.textContent = 'Statystyki sezonu';
+      details.append(summary);
+      const note = document.createElement('p');
+      note.className = 'stats-note';
+      note.textContent = stats.count === 25 ? 'Pełny sezon · 25 odkrytych okienek.' :
+        'Dane częściowe · ' + stats.count + '/25 odkrytych okienek. Wyniki będą się zmieniać.';
+      details.append(note);
+      const list = document.createElement('dl');
+      function add(label, text) {
+        const term = document.createElement('dt'), value = document.createElement('dd');
+        term.textContent = label;
+        value.textContent = text;
+        list.append(term, value);
+      }
+      add('Najdłuższa seria z tym samym aktorem', stats.longest ?
+        stats.streaks.map(s => s.actor + ' · ' + s.length + ' filmów · ' + windowLabel(s.start) + '–' + windowLabel(s.end)).join('\n') :
+        'Brak odkrytych filmów.');
+      add('Największa różnica lat premier kolejnych filmów', stats.maxGap >= 0 ?
+        stats.gaps.map(([a,b]) => a.title + ' (' + a.year + ') → ' + b.title + ' (' + b.year + ') · ' + stats.maxGap + ' lat').join('\n') :
+        'Potrzeba dwóch kolejnych odkrytych okienek.');
+      add('Najczęściej następujący po sobie odtwórcy', stats.maxPair ?
+        stats.topPairs.join('\n') + '\nLiczba wystąpień każdej pary: ' + stats.maxPair :
+        'Potrzeba dwóch kolejnych odkrytych okienek.');
+      add('Najwcześniej wyczerpana filmografia', stats.firstFinished.length ?
+        stats.firstFinished.map(a => a.actor + ' · okienko ' + windowLabel(a.last.day)).join('\n') :
+        'Żaden odtwórca nie ma jeszcze odkrytej całej filmografii w kalendarzu.');
+      add('Najpóźniej odkryty film każdego odtwórcy', stats.finishedActors.length ?
+        stats.finishedActors.sort((a,b) => a.last.day - b.last.day)
+          .map(a => a.actor + ' · ' + a.last.title + ' · okienko ' + windowLabel(a.last.day)).join('\n') :
+        'Pojawi się po odkryciu całej filmografii danego odtwórcy.');
+      add('Ten sam film w tym samym okienku w innym sezonie', stats.coincidences.length ?
+        stats.coincidences.map(c => 'Okienko ' + windowLabel(c.day) + ' · ' + c.title + ' · także ' + c.year).join('\n') :
+        others.length ? 'Brak zgodności w odkrytych okienkach zapisanych sezonów.' : 'Brak innego zapisanego sezonu do porównania.');
+      details.append(list);
+      const filmList = body.querySelector('.registry-list');
+      if (filmList) filmList.before(details);
+      else body.append(details);
+    });
+  }
+  const previousRender = renderRegistry;
+  renderRegistry = function() {
+    previousRender();
+    decorateSeasonStats();
+  };
+  renderRegistry();
+})();
+</script>
+</body></html>
 
 
 
