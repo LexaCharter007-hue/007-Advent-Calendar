@@ -282,51 +282,25 @@ showReveal = function(day, name) {
   originalShowReveal(day, name);
   historyLine.textContent = '';
 
-  let previousRecord = null;
-  let previousYear;
+  // Trial compares against the real season of the current year.
+  const previousYear = trial ? activeYear : activeYear - 1;
+  const previousRecord = readRecord(previousYear, false);
 
   if (trial) {
-    // W próbie symulujemy kolejny rok
-    previousYear = activeYear;
-
-    try {
-      previousRecord = JSON.parse(
-        localStorage.getItem(
-          'bond:trial:archive:' + previousYear
-        ) || 'null'
-      );
-    } catch {
-      previousRecord = null;
-    }
-
-    // Jeśli brak kopii próbnej, sprawdzamy prawdziwy sezon
-    if (!previousRecord) {
-      previousRecord = readRecord(previousYear, false);
-    }
-
     document.querySelector('#revealDay').textContent =
-      `Dzień ${day === 7 ? '007' : String(day).padStart(2, '0')} · Próba ${activeYear + 1}`;
-  } else {
-    previousYear = activeYear - 1;
-    previousRecord = readRecord(previousYear, false);
+      'Dzień ' + (day === 7 ? '007' : String(day).padStart(2, '0')) +
+      ' · Próba ' + (activeYear + 1);
   }
 
-  // Pokazujemy wyłącznie wcześniej odkryty film
-  if (
-    previousRecord &&
-    previousRecord.opened.includes(day) &&
-    previousRecord.assignment[day - 1]
-  ) {
+  if (previousRecord?.opened?.includes(day) &&
+      previousRecord?.assignment?.[day - 1]) {
     historyLine.textContent =
-      `Tego dnia w ${previousYear}\n` +
+      'Tego dnia w ' + previousYear + '\n' +
       previousRecord.assignment[day - 1];
-
-    // Dajemy więcej czasu na przeczytanie historii
     clearTimeout(revealTimer);
     revealTimer = setTimeout(closeReveal, 6500);
   }
 };
-
 </script>
 <script>
 (function() {
