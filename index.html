@@ -100,7 +100,48 @@
 .season-complete .complete-divider { margin: 22px 0; }
 .season-complete .complete-season { margin-top: 10px; }
 .season-complete #closeComplete { height: 34px; margin-top: 14px; font: 13px Arial, sans-serif; }
-</style></head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
+</style><style>
+.bond-rating-dialog {
+  width: min(94vw, 560px);
+  max-height: 92vh;
+  overflow: auto;
+  background: #141414;
+  color: #eee;
+  border: 1px solid #d7b66b66;
+  border-radius: 16px;
+  padding: clamp(18px, 4vw, 30px);
+}
+.bond-rating-dialog::backdrop { background: #000b; }
+.bond-rating-dialog h2 { color: #dfb943; font-weight: normal; margin: 0 0 8px; }
+.bond-rating-stars { display: flex; flex-wrap: wrap; gap: 5px; margin: 16px 0 8px; }
+.bond-rating-star { position: relative; width: 36px; height: 42px; }
+.bond-rating-star .star-art {
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font: 32px/1 Arial, sans-serif;
+  background: linear-gradient(to right, #dfb943 var(--fill), #626262 var(--fill));
+  background-clip: text; -webkit-background-clip: text;
+  color: transparent;
+  pointer-events: none;
+}
+.bond-rating-star button {
+  position: absolute; top: 0; width: 50%; height: 100%;
+  padding: 0; border: 0; background: transparent;
+}
+.bond-rating-star button:first-of-type { left: 0; }
+.bond-rating-star button:last-of-type { right: 0; }
+.bond-rating-star button:focus-visible { outline: 2px solid #f3d78f; }
+.bond-rating-dialog textarea {
+  display: block; width: 100%; min-height: 100px; resize: vertical;
+  background: #10161d; border: 1px solid #59616a;
+  border-radius: 6px; color: #eee; padding: 10px; font: 15px Arial, sans-serif;
+}
+.bond-rating-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.bond-rating-entry { min-width: 0; }
+.bond-rating-entry .film-row { width: 100%; }
+.bond-rating-edit { margin-top: 5px; height: auto; min-height: 32px; font: 12px Arial, sans-serif; }
+</style>
+</head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
   <div class="complete-title">MISSION ACCOMPLISHED</div>
@@ -464,7 +505,8 @@ showReveal = function(day, name) {
           : new Date().toISOString(),
       assignment: [...r.assignment],
       opened: [...r.opened],
-      watched: [...r.watched]
+      watched: [...r.watched],
+      ratings: normalizeBondRatings(r.ratings, r.opened)
     };
   }
 
@@ -1943,6 +1985,156 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     .addEventListener('click', updateYears);
 })();
 </script>  
+<script>
+// Ratings are optional. Older records without ratings remain valid.
+function normalizeBondRatings(value, opened) {
+  const clean = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !Array.isArray(opened)) return clean;
+  for (const day of opened) {
+    const item = value[String(day)];
+    if (!item || typeof item !== 'object') continue;
+    const score = typeof item.score === 'number' && item.score >= 0.5 &&
+      item.score <= 10 && Number.isInteger(item.score * 2) ? item.score : null;
+    const note = typeof item.note === 'string' ? item.note.slice(0, 1000) : '';
+    if (score !== null || note) clean[day] = { score, note };
+  }
+  return clean;
+}
+(function() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'bond-rating-dialog';
+  dialog.setAttribute('aria-labelledby', 'bondRatingTitle');
+  dialog.innerHTML =
+    '<h2 id="bondRatingTitle">Ocena filmu</h2>' +
+    '<p class="bond-rating-film"></p>' +
+    '<p>Wybierz ocenę od 0,5 do 10 gwiazdek, połówkami.</p>' +
+    '<div class="bond-rating-stars" role="group" aria-label="Wybór oceny"></div>' +
+    '<p class="bond-rating-value" aria-live="polite"></p>' +
+    '<button type="button" class="bond-rating-clear">Usuń wybór oceny</button>' +
+    '<p><label for="bondRatingNote">Notatka (opcjonalna)</label></p>' +
+    '<textarea id="bondRatingNote" maxlength="1000" placeholder="Własne refleksje po seansie…"></textarea>' +
+    '<div class="bond-rating-actions">' +
+    '<button type="button" class="bond-rating-save">Zapisz</button>' +
+    '<button type="button" class="bond-rating-skip">Pomiń / zamknij</button></div>' +
+    '<p class="bond-rating-status" role="status"></p>';
+  document.body.append(dialog);
+  const stars = dialog.querySelector('.bond-rating-stars');
+  const value = dialog.querySelector('.bond-rating-value');
+  const note = dialog.querySelector('textarea');
+  let context = null;
+  let score = null;
+  const starParts = [];
+  function paint() {
+    starParts.forEach(function(part, i) {
+      const fill = Math.max(0, Math.min(1, (score || 0) - i)) * 100;
+      part.art.style.setProperty('--fill', fill + '%');
+      part.buttons.forEach(function(button) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.score) === score));
+      });
+    });
+    value.textContent = score === null ? 'Bez oceny' : 'Ocena ' + String(score).replace('.', ',') + '/10';
+  }
+  for (let i = 0; i < 10; i++) {
+    const star = document.createElement('div');
+    star.className = 'bond-rating-star';
+    const art = document.createElement('span');
+    art.className = 'star-art';
+    art.textContent = '★';
+    art.setAttribute('aria-hidden', 'true');
+    star.append(art);
+    const buttons = [];
+    for (const half of [0.5, 1]) {
+      const n = i + half;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.score = String(n);
+      button.setAttribute('aria-label', 'Ocena ' + String(n).replace('.', ',') + ' na 10');
+      button.addEventListener('click', function() { score = n; paint(); });
+      star.append(button);
+      buttons.push(button);
+    }
+    stars.append(star);
+    starParts.push({ art, buttons });
+  }
+  function openRating(year, isTrial, day) {
+    const record = readRecord(year, isTrial);
+    if (!record || !record.watched.includes(day) || dialog.open) return;
+    context = { year, isTrial, day };
+    const saved = normalizeBondRatings(record.ratings, record.opened)[day];
+    score = saved ? saved.score : null;
+    note.value = saved ? saved.note : '';
+    dialog.querySelector('.bond-rating-film').textContent = record.assignment[day - 1] + (isTrial ? ' · Tryb próbny' : '');
+    dialog.querySelector('.bond-rating-status').textContent = '';
+    paint();
+    dialog.showModal();
+  }
+  dialog.querySelector('.bond-rating-clear').addEventListener('click', function() {
+    score = null;
+    paint();
+  });
+  dialog.querySelector('.bond-rating-skip').addEventListener('click', function() { dialog.close(); });
+  dialog.querySelector('.bond-rating-save').addEventListener('click', function() {
+    if (!context) return;
+    const record = readRecord(context.year, context.isTrial);
+    if (!record || !record.watched.includes(context.day)) {
+      dialog.querySelector('.bond-rating-status').textContent = 'Ten film nie jest oznaczony jako obejrzany.';
+      return;
+    }
+    const ratings = normalizeBondRatings(record.ratings, record.opened);
+    const text = note.value.trim().slice(0, 1000);
+    if (score === null && !text) delete ratings[context.day];
+    else ratings[context.day] = { score, note: text };
+    record.ratings = ratings;
+    try {
+      writeRecord(context.year, record, context.isTrial);
+    } catch (error) {
+      dialog.querySelector('.bond-rating-status').textContent = 'Nie udało się zapisać oceny w pamięci urządzenia.';
+      return;
+    }
+    dialog.close();
+    renderRegistry();
+  });
+  function rowContext(row) {
+    const folder = row.closest('.year-folder');
+    const title = folder?.querySelector('.folder-title')?.firstElementChild?.textContent || '';
+    const match = title.match(/\b\d{4}\b/);
+    const day = Number(row.querySelector('.day')?.textContent.trim());
+    if (!match || !Number.isInteger(day) || day < 1 || day > 25) return null;
+    return { year: Number(match[0]), isTrial: title.includes('Wersja próbna'), day };
+  }
+  document.addEventListener('change', function(event) {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches('.film-row input[type="checkbox"]') || !input.checked) return;
+    const data = rowContext(input.closest('.film-row'));
+    if (data) setTimeout(function() { openRating(data.year, data.isTrial, data.day); }, 0);
+  }, true);
+  function decorateRatings() {
+    document.querySelectorAll('#registryView .film-row').forEach(function(row) {
+      const input = row.querySelector('input[type="checkbox"]');
+      const data = rowContext(row);
+      if (!input || !input.checked || !data || row.parentElement.classList.contains('bond-rating-entry')) return;
+      const record = readRecord(data.year, data.isTrial);
+      const saved = normalizeBondRatings(record?.ratings, record?.opened)[data.day];
+      const wrapper = document.createElement('div');
+      wrapper.className = 'bond-rating-entry';
+      row.before(wrapper);
+      wrapper.append(row);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bond-rating-edit';
+      button.textContent = saved ? 'Edytuj ocenę / notatkę' + (saved.score !== null ? ' · ' + String(saved.score).replace('.', ',') + '/10' : '') : 'Oceń film / notatka';
+      button.addEventListener('click', function() { openRating(data.year, data.isTrial, data.day); });
+      wrapper.append(button);
+    });
+  }
+  const originalRenderRegistry = renderRegistry;
+  renderRegistry = function() {
+    originalRenderRegistry();
+    decorateRatings();
+  };
+  renderRegistry();
+})();
+</script>
 </body></html>
 
 
