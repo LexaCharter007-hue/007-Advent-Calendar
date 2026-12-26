@@ -600,7 +600,32 @@ showReveal = function(day, name) {
   // Usunięcie pustej podpowiedzi z głównego ekranu
   const hint = document.querySelector('.toolbar .hint');
   if (hint) hint.remove();
+// Układ okienek
+const layoutGroup = document.createElement('div');
+layoutGroup.style.cssText = `
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #d7b66b33;
+`;
 
+layoutGroup.innerHTML = `
+  <h3 style="font: 18px Georgia, serif; color: #d7b66b;">
+    Układ okienek
+  </h3>
+`;
+
+layoutGroup.append(
+  document.querySelector('#shuffle'),
+  document.querySelector('#resetLayout')
+);
+
+appearance.append(layoutGroup);
+
+// Usuń pusty pasek z kalendarza
+const oldToolbar = document.querySelector('.toolbar');
+if (oldToolbar && oldToolbar.children.length === 0) {
+  oldToolbar.remove();
+}
   // DANE — przeniesienie eksportu i importu
   const backupYear = document.querySelector('#backupYear');
 
