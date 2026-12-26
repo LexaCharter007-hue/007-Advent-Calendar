@@ -1362,6 +1362,159 @@ if (oldToolbar && oldToolbar.children.length === 0) {
   });
 
 })();
+</script>
+<script>
+(function() {
+  const registry = document.querySelector('#registryContent');
+
+  const archive = document.createElement('section');
+  archive.className = 'season-archive';
+
+  registry.before(archive);
+
+  function renderSeasonArchive() {
+    const now = new Date();
+    const nextYear = now.getFullYear() + 1;
+
+    const savedYears = Object.keys(localStorage)
+      .filter(key => /^bond:year:\d{4}$/.test(key))
+      .map(key => Number(key.slice('bond:year:'.length)));
+
+    const years = [...new Set([nextYear, ...savedYears])]
+      .sort((a, b) => b - a);
+
+    archive.innerHTML = '<h2>Archiwum sezonów</h2>';
+
+    years.forEach(year => {
+      const record = readRecord(year, false);
+      const watched = record?.watched?.length || 0;
+      const percent = Math.round(watched / 25 * 100);
+
+      const start = new Date(year, 10, 30);
+      const end = new Date(year, 11, 25);
+
+      let label;
+      let state;
+
+      if (watched === 25) {
+        label = 'Ukończony';
+        state = 'complete';
+      } else if (now < start) {
+        label = 'Nadchodzący';
+        state = 'upcoming';
+      } else if (now < end) {
+        label = 'Aktywny';
+        state = 'active';
+      } else {
+        label = 'Nieukończony';
+        state = 'unfinished';
+      }
+
+      const row = document.createElement('div');
+      row.className = 'archive-season-row';
+
+      row.innerHTML = `
+        <div class="archive-season-top">
+          <strong>Sezon ${year}</strong>
+          <span class="archive-badge ${state}">
+            ${label}
+          </span>
+        </div>
+
+        <div class="archive-season-date">
+          30.11–24.12.${year}
+        </div>
+
+        ${record ? `
+          <div class="archive-season-progress">
+            ${watched}/25 filmów · ${percent}%
+          </div>
+        ` : ''}
+      `;
+
+      archive.append(row);
+    });
+  }
+
+  const style = document.createElement('style');
+
+  style.textContent = `
+    .season-archive {
+      background: #141414;
+      border: 1px solid #ffffff26;
+      border-radius: 16px;
+      padding: clamp(16px, 3vw, 24px);
+      margin-bottom: 20px;
+      font-family: Arial, sans-serif;
+      color: #eee;
+    }
+
+    .season-archive h2 {
+      font-size: 22px;
+      margin: 0 0 8px;
+      font-weight: 600;
+    }
+
+    .archive-season-row {
+      padding: 18px 0;
+      border-bottom: 1px solid #ffffff26;
+    }
+
+    .archive-season-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .archive-season-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .archive-season-top strong {
+      font-size: 19px;
+    }
+
+    .archive-badge {
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #ffffff19;
+      color: #ddd;
+    }
+
+    .archive-badge.complete {
+      background: #123523;
+      color: #42cf83;
+    }
+
+    .archive-badge.active {
+      background: #382e16;
+      color: #dfb943;
+    }
+
+    .archive-season-date,
+    .archive-season-progress {
+      font-size: 16px;
+      color: #ccc;
+      margin-top: 6px;
+    }
+  `;
+
+  document.head.append(style);
+
+  const previousRenderRegistry = renderRegistry;
+
+  renderRegistry = function() {
+    previousRenderRegistry();
+    renderSeasonArchive();
+  };
+
+  renderSeasonArchive();
+})();
 </script>  
 </body></html>
 
