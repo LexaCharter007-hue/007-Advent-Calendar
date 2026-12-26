@@ -141,6 +141,30 @@
 .bond-rating-entry .film-row { width: 100%; }
 .bond-rating-edit { margin-top: 5px; height: auto; min-height: 32px; font: 12px Arial, sans-serif; }
 </style>
+<style>
+/* Karty porównania i oddzielnego rejestru próbnego */
+#registryView .panel:has(#compareYear),
+#registryContent > .year-folder {
+  border-radius: 16px;
+  overflow: hidden;
+}
+#registryView .panel:has(#compareYear) textarea {
+  border: 1px solid #59616a;
+  border-radius: 8px;
+  background: #111a24;
+  color: #f7f2e7;
+  padding: 10px;
+  font: 14px/1.5 Arial, sans-serif;
+  resize: vertical;
+}
+#registryView .panel:has(#compareYear) textarea:focus-visible {
+  outline: 2px solid #d7b66b;
+  outline-offset: 2px;
+}
+#registryContent > .year-folder .folder-title {
+  border-radius: 15px;
+}
+</style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
