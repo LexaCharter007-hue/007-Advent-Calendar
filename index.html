@@ -183,23 +183,7 @@
   margin-bottom: 5px;
 }
 #calendarStatus p { margin: 6px 0 0; }
-.bond-sim-dialog {
-  width: min(94vw, 700px); max-height: 94vh; overflow: auto;
-  background: #10161d; color: #f7f2e7; border: 1px solid #d7b66b66;
-  border-radius: 18px; padding: clamp(16px, 4vw, 28px);
-}
-.bond-sim-dialog::backdrop { background: #000c; }
-.bond-sim-dialog h2 { font-weight: normal; color: #f0d48c; margin: 0 0 6px; }
-.bond-sim-status {
-  border: 1px solid #d7b66b55; border-left: 4px solid #d7b66b;
-  border-radius: 12px; background: #1c232b; padding: 16px;
-  margin: 16px 0; font: 16px/1.5 Arial, sans-serif;
-}
-.bond-sim-status strong { display: block; color: #f0d48c; font-size: 19px; }
-.bond-sim-status p { margin: 6px 0 0; }
-.bond-sim-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.bond-sim-dialog .board { width: min(100%, 560px); }
-.bond-sim-dialog .door .num { font-size: clamp(16px, 4vw, 28px); }
+
 </style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
@@ -252,14 +236,14 @@ document.querySelector('#closeComplete')
   .addEventListener('click', () => {
     document.querySelector('#seasonComplete').close();
   });
-function showReveal(day,name){document.querySelector('#revealDay').textContent=`Dzień ${String(day).padStart(2,'0')} · ${trial?'TRYB PRÓBNY':'007'}`;document.querySelector('#revealTitle').textContent=name;reveal.classList.add('show');reveal.setAttribute('aria-hidden','false');clearTimeout(revealTimer);revealTimer=setTimeout(closeReveal,3200)}
+function showReveal(day,name){document.querySelector('#revealDay').textContent=`Okienko ${day===7 ? '007' : String(day).padStart(2,'0')} · ${trial?'TRYB PRÓBNY':'007'}`;document.querySelector('#revealTitle').textContent=name;reveal.classList.add('show');reveal.setAttribute('aria-hidden','false');clearTimeout(revealTimer);revealTimer=setTimeout(closeReveal,3200)}
 function closeReveal(){reveal.classList.remove('show');reveal.setAttribute('aria-hidden','true');clearTimeout(revealTimer)}document.querySelector('#closeReveal').addEventListener('click',closeReveal);
-function renderDoors(coords){board.querySelectorAll('.door').forEach(e=>e.remove());const r=activeRecord(false),today=seasonDay(),nextDay=trial?0:today;films.forEach((_,i)=>{const day=i+1,opened=!!r?.opened?.includes(day);if(opened)return;const d=document.createElement('button');d.type='button';d.className='door';d.style.left=coords[i].x+'%';d.style.top=coords[i].y+'%';d.style.setProperty('--door-x',`${coords[i].x*board.clientWidth/100}px`);d.style.setProperty('--door-y',`${coords[i].y*board.clientHeight/100}px`);d.innerHTML=`<span class="num">${day===7 ? '007' : String(day).padStart(2,'0')}</span>`;d.setAttribute('aria-label',`Dzień ${day}`);const canOpen=trial||day===nextDay;d.disabled=!canOpen;if(canOpen)d.addEventListener('click',()=>openDay(day));board.append(d)})}
+function renderDoors(coords){board.querySelectorAll('.door').forEach(e=>e.remove());const r=activeRecord(false),today=seasonDay(),nextDay=trial?0:today;films.forEach((_,i)=>{const day=i+1,opened=!!r?.opened?.includes(day);if(opened)return;const d=document.createElement('button');d.type='button';d.className='door';d.style.left=coords[i].x+'%';d.style.top=coords[i].y+'%';d.style.setProperty('--door-x',`${coords[i].x*board.clientWidth/100}px`);d.style.setProperty('--door-y',`${coords[i].y*board.clientHeight/100}px`);d.innerHTML=`<span class="num">${day===7 ? '007' : String(day).padStart(2,'0')}</span>`;d.setAttribute('aria-label',`Okienko ${day}`);const canOpen=trial||day===nextDay;d.disabled=!canOpen;if(canOpen)d.addEventListener('click',()=>openDay(day));board.append(d)})}
 function setPoster(){const url=`url("posters/${encodeURIComponent(slug(poster.value))}")`;board.style.backgroundImage=url;board.style.setProperty('--poster',url);board.style.setProperty('--board-w',`${board.clientWidth}px`);board.style.setProperty('--board-h',`${board.clientHeight}px`);const coords=JSON.parse(localStorage.getItem('bondCalendarLayoutV2')||'null')||fallback;board.querySelectorAll('.door').forEach((d,i)=>{d.style.setProperty('--door-x',`${coords[i].x*board.clientWidth/100}px`);d.style.setProperty('--door-y',`${coords[i].y*board.clientHeight/100}px`)})}
 function saveLayout(coords){localStorage.setItem('bondCalendarLayoutV2',JSON.stringify(coords));renderDoors(coords)}
 function refresh(){const coords=JSON.parse(localStorage.getItem('bondCalendarLayoutV2')||'null')||fallback;renderDoors(coords);setPoster();const r=activeRecord(false),today=seasonDay();let msg;if(r?.watched?.length===25)
   msg=`Mission accomplished · Season ${activeYear} · 25/25 filmów obejrzanych.`;
-else if(trial)msg=r?`Wersja próbna · ${r.opened.length} z 25 okienek odkrytych. Możesz otwierać dowolne dni.`:'Wersja próbna · wybierz dowolne okienko, aby sprawdzić kalendarz.';else if(today===0)msg=`Kalendarz otwiera się 30 listopada. Dziś nie można jeszcze odkryć okienka.`;else if(r?.opened.includes(today))msg=`Dzień ${today} jest już odkryty. Następne okienko będzie dostępne jutro.`;else msg=`Dostępne dziś: okienko ${String(today).padStart(2,'0')}. Tylko jedno okienko dziennie.`;document.querySelector('#calendarStatus').textContent=msg;document.querySelector('#trialToggle').checked=trial;renderRegistry()}
+else if(trial)msg=r?`Wersja próbna · ${r.opened.length} z 25 okienek odkrytych. Możesz otwierać dowolne dni.`:'Wersja próbna · wybierz dowolne okienko, aby sprawdzić kalendarz.';else if(today===0)msg=`Kalendarz otwiera się 30 listopada. Dziś nie można jeszcze odkryć okienka.`;else if(r?.opened.includes(today))msg=`Okienko ${today} jest już odkryty. Następne okienko będzie dostępne jutro.`;else msg=`Dostępne dziś: okienko ${String(today).padStart(2,'0')}. Tylko jedno okienko dziennie.`;document.querySelector('#calendarStatus').textContent=msg;document.querySelector('#trialToggle').checked=trial;renderRegistry()}
 function renderRegistry(){const host=document.querySelector('#registryContent');host.replaceChildren();const years=[];Object.keys(localStorage).filter(k=>k.startsWith('bond:year:')).forEach(k=>{const y=Number(k.slice('bond:year:'.length)),r=readRecord(y,false);if(r)years.push({year:y,r,trial:false})});const tr=readRecord(activeYear,true);if(tr)years.unshift({year:activeYear,r:tr,trial:true});if(!years.length){host.innerHTML='<div class="empty">Rejestr jest pusty. Pierwszy folder roku utworzy się po otwarciu pierwszego okienka 30 listopada. Włącz tryb próbny, aby przetestować rejestr już teraz.</div>';return}years.sort((a,b)=>b.year-a.year||Number(a.trial)-Number(b.trial));years.forEach(({year,r,trial:isTrial})=>{const wrap=document.createElement('section');wrap.className='year-folder';const title=document.createElement('button');title.className='folder-title';title.type='button';title.innerHTML=`<span>▸　${year}${isTrial?' · Wersja próbna':''}</span><span class="folder-meta">${r.opened.length} / 25 odkrytych</span>`;const body=document.createElement('div');body.className='folder-body';const folderKey=isTrial?'trial':String(year);body.hidden=!expandedFolders.has(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`;title.addEventListener('click',()=>{body.hidden=!body.hidden;if(body.hidden)expandedFolders.delete(folderKey);else expandedFolders.add(folderKey);title.firstElementChild.textContent=`${body.hidden?'▸':'▾'}　${year}${isTrial?' · Wersja próbna':''}`});const pct=Math.round(r.opened.length/25*100);body.innerHTML=`<div class="progress-line"><span>Postęp kalendarza</span><span>${r.opened.length} z 25 · ${pct}%</span></div><div class="progress"><i style="width:${pct}%"></i></div><div class="registry-list"></div>`;const list=body.querySelector('.registry-list');r.assignment.forEach((film,i)=>{const day=i+1,opened=r.opened.includes(day),row=document.createElement('label');row.className='film-row';row.innerHTML=`<input type="checkbox" ${r.watched.includes(day)?'checked':''} ${opened?'':'disabled'}><span class="day">${day===7 ? '007' : String(day).padStart(2,'0')}</span><span class="film ${r.watched.includes(day)?'watched':''} ${opened?'':'hidden-film'}">${opened?film:'Nieodkryte'}</span>`;const check=row.querySelector('input');check.addEventListener('change', () => {
   const current = readRecord(year, isTrial);
   const wasComplete = current.watched.length === 25;
@@ -324,7 +308,7 @@ showReveal = function(day, name) {
 
   if (trial) {
     document.querySelector('#revealDay').textContent =
-      'Dzień ' + (day === 7 ? '007' : String(day).padStart(2, '0')) +
+      'Okienko ' + (day === 7 ? '007' : String(day).padStart(2, '0')) +
       ' · Próba ' + (activeYear + 1);
   }
 
@@ -1903,7 +1887,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
           const row = document.createElement('p');
 
           row.textContent =
-            `Dzień ${item.day === 7 ? '007' :
+            `Okienko ${item.day === 7 ? '007' :
               String(item.day).padStart(2, '0')} · ` +
             `${same ? '✓ ' : ''}${item.film} ` +
             `/ ${other.film} · ` +
@@ -2105,97 +2089,7 @@ function normalizeBondRatings(value, opened) {
   decorateCalendarStatus();
 })();
 </script>
-<script>
-(function() {
-  const modes = document.querySelector('#settingsModes');
-  if (!modes) return;
-  const launch = document.createElement('button');
-  launch.type = 'button';
-  launch.textContent = 'Symulacja sezonu 2027';
-  launch.style.marginTop = '10px';
-  modes.append(launch);
-  const dialog = document.createElement('dialog');
-  dialog.className = 'bond-sim-dialog';
-  dialog.setAttribute('aria-labelledby', 'bondSimTitle');
-  dialog.innerHTML =
-    '<h2 id="bondSimTitle">Symulacja sezonu 2027</h2>' +
-    '<p>Osobna symulacja. Prawdziwy rejestr pozostaje bez zmian.</p>' +
-    '<div class="bond-sim-status" role="status" aria-live="polite">' +
-    '<strong class="sim-status-title"></strong><p class="sim-status-text"></p><p class="sim-film"></p></div>' +
-    '<div class="bond-sim-actions"><button type="button" class="sim-next">Następny dzień</button>' +
-    '<button type="button" class="sim-reset">Zacznij od nowa</button>' +
-    '<button type="button" class="sim-close">Zamknij</button></div>' +
-    '<div class="board-wrap"><section class="board sim-board" aria-label="Plansza symulacji"></section></div>';
-  document.body.append(dialog);
-  const board = dialog.querySelector('.sim-board');
-  const next = dialog.querySelector('.sim-next');
-  const coords = layout(2027);
-  let day = 1, opened = new Set(), assignment = shuffledFilms();
-  function dateLabel(n) {
-    const date = new Date(2027, 10, 29 + n);
-    return String(date.getDate()).padStart(2, '0') + '.' +
-      String(date.getMonth() + 1).padStart(2, '0') + '.2027';
-  }
-  function draw() {
-    const done = opened.has(day);
-    const posterName = document.querySelector('#poster').value;
-    board.style.backgroundImage = 'url("posters/' + encodeURIComponent(posterName + '.webp') + '")';
-    board.replaceChildren();
-    const frame = document.createElement('div');
-    frame.className = 'frame';
-    board.append(frame);
-    const caption = document.createElement('div');
-    caption.className = 'board-caption';
-    caption.textContent = 'For your eyes only · 007';
-    board.append(caption);
-    for (let i = 1; i <= 25; i++) {
-      if (opened.has(i)) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'door';
-      button.style.left = coords[i - 1].x + '%';
-      button.style.top = coords[i - 1].y + '%';
-      button.disabled = i !== day;
-      button.setAttribute('aria-label', 'Dzień ' + i);
-      const number = document.createElement('span');
-      number.className = 'num';
-      number.textContent = i === 7 ? '007' : String(i).padStart(2, '0');
-      button.append(number);
-      button.addEventListener('click', function() {
-        if (i !== day || opened.has(i)) return;
-        opened.add(i);
-        draw();
-        if (!next.disabled) next.focus();
-      });
-      board.append(button);
-    }
-    const heading = dialog.querySelector('.sim-status-title');
-    const message = dialog.querySelector('.sim-status-text');
-    dialog.querySelector('.sim-film').textContent = done ? 'Film dnia · ' + assignment[day - 1] : '';
-    if (done && day === 25) {
-      heading.textContent = 'Mission accomplished';
-      message.textContent = 'Wszystkie 25 okienek zostało otwartych.';
-    } else if (done) {
-      heading.textContent = 'Dzisiejsze okienko zostało otwarte';
-      message.textContent = 'Dzisiejsze okienko już zostało otwarte. Kolejne okienko otworzy się następnego dnia.';
-    } else {
-      heading.textContent = 'Dzień ' + (day === 7 ? '007' : String(day).padStart(2, '0')) + ' · ' + dateLabel(day);
-      message.textContent = 'Otwórz dzisiejsze okienko. Pozostałe będą dostępne w kolejnych dniach.';
-    }
-    next.disabled = !done || day === 25;
-    next.textContent = day < 25 ? 'Następny dzień · ' + dateLabel(day + 1) : 'Koniec sezonu';
-  }
-  launch.addEventListener('click', function() { draw(); dialog.showModal(); });
-  next.addEventListener('click', function() {
-    if (!opened.has(day) || day >= 25) return;
-    day++; draw();
-  });
-  dialog.querySelector('.sim-reset').addEventListener('click', function() {
-    day = 1; opened = new Set(); assignment = shuffledFilms(); draw();
-  });
-  dialog.querySelector('.sim-close').addEventListener('click', function() { dialog.close(); });
-})();
-</script>
+
 </body></html>
 
 
