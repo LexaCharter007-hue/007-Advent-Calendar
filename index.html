@@ -305,6 +305,226 @@ showReveal = function(day, name) {
 };
 
 </script>
+<script>
+(function() {
+  const panel = document.createElement('section');
+  panel.className = 'panel';
+  panel.innerHTML = `
+    <h2 style="font-weight:normal;margin-top:0">
+      Kopie sezonów
+    </h2>
+
+    <p>Zapisz sezon na urządzeniu lub przywróć go z kopii.</p>
+
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+      <select id="backupYear" aria-label="Wybierz sezon"></select>
+
+      <button id="exportSeason" type="button">
+        Eksportuj sezon
+      </button>
+
+      <button id="importSeason" type="button">
+        Importuj sezon
+      </button>
+
+      <input id="backupFile" type="file"
+        accept=".json,application/json" hidden>
+    </div>
+
+    <p id="backupStatus" role="status"
+      style="color:#d7b66b"></p>
+  `;
+
+  document.querySelector('#registryContent').before(panel);
+
+  const yearSelect = panel.querySelector('#backupYear');
+  const fileInput = panel.querySelector('#backupFile');
+  const status = panel.querySelector('#backupStatus');
+  const exportButton = panel.querySelector('#exportSeason');
+
+  function updateYears() {
+    const selected = yearSelect.value;
+
+    const years = Object.keys(localStorage)
+      .filter(key => /^bond:year:\d{4}$/.test(key))
+      .map(key => key.slice('bond:year:'.length))
+      .sort((a, b) => Number(b) - Number(a));
+
+    yearSelect.replaceChildren();
+
+    if (!years.length) {
+      yearSelect.add(new Option('Brak zapisanych sezonów', ''));
+    } else {
+      years.forEach(year => {
+        yearSelect.add(new Option('Season ' + year, year));
+      });
+
+      if (years.includes(selected)) {
+        yearSelect.value = selected;
+      }
+    }
+
+    exportButton.disabled = !years.length;
+    yearSelect.disabled = !years.length;
+  }
+
+  // EKSPORT
+  exportButton.addEventListener('click', () => {
+    try {
+      const year = Number(yearSelect.value);
+      const record = readRecord(year, false);
+
+      if (!record) {
+        status.textContent = 'Nie znaleziono sezonu.';
+        return;
+      }
+
+      const backup = {
+        format: '007-advent-season',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        season: record
+      };
+
+      const blob = new Blob(
+        [JSON.stringify(backup, null, 2)],
+        { type: 'application/json' }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = '007-Season-' + year + '.json';
+
+      document.body.append(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+      status.textContent =
+        'Przygotowano kopię sezonu ' + year + '.';
+    } catch {
+      status.textContent = 'Nie udało się wyeksportować sezonu.';
+    }
+  });
+
+  // SPRAWDZANIE KOPII
+  function validDays(days) {
+    return Array.isArray(days) &&
+      days.every(day =>
+        Number.isInteger(day) && day >= 1 && day <= 25
+      ) &&
+      new Set(days).size === days.length;
+  }
+
+  function validateBackup(data) {
+    if (
+      !data ||
+      data.format !== '007-advent-season' ||
+      data.version !== 1
+    ) {
+      throw new Error('Nieobsługiwany plik kopii.');
+    }
+
+    const r = data.season;
+
+    if (
+      !r ||
+      !Number.isInteger(r.year) ||
+      r.year < 1900 ||
+      r.year > 9999
+    ) {
+      throw new Error('Nieprawidłowy rok sezonu.');
+    }
+
+    if (
+      !Array.isArray(r.assignment) ||
+      r.assignment.length !== 25 ||
+      new Set(r.assignment).size !== 25 ||
+      !r.assignment.every(film => films.includes(film))
+    ) {
+      throw new Error('Nieprawidłowe losowanie filmów.');
+    }
+
+    if (
+      !validDays(r.opened) ||
+      !validDays(r.watched) ||
+      !r.watched.every(day => r.opened.includes(day))
+    ) {
+      throw new Error('Nieprawidłowe dane postępu.');
+    }
+
+    return {
+      year: r.year,
+      createdAt:
+        typeof r.createdAt === 'string'
+          ? r.createdAt
+          : new Date().toISOString(),
+      assignment: [...r.assignment],
+      opened: [...r.opened],
+      watched: [...r.watched]
+    };
+  }
+
+  // IMPORT
+  panel.querySelector('#importSeason')
+    .addEventListener('click', () => {
+      fileInput.click();
+    });
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    try {
+      if (file.size > 100000) {
+        throw new Error('Plik kopii jest zbyt duży.');
+      }
+
+      const data = JSON.parse(await file.text());
+      const record = validateBackup(data);
+      const existing = readRecord(record.year, false);
+
+      if (existing) {
+        const replace = confirm(
+          'Sezon ' + record.year +
+          ' już istnieje. Czy zastąpić go kopią? ' +
+          'Dotychczasowe postępy tego sezonu zostaną zastąpione.'
+        );
+
+        if (!replace) {
+          status.textContent = 'Import anulowany.';
+          return;
+        }
+      }
+
+      writeRecord(record.year, record, false);
+
+      refresh();
+      updateYears();
+      yearSelect.value = String(record.year);
+
+      status.textContent =
+        'Przywrócono sezon ' + record.year + '.';
+    } catch (error) {
+      status.textContent =
+        'Nie udało się ukończyć importu. ' +
+        (error instanceof SyntaxError
+          ? 'Plik nie jest poprawną kopią JSON.'
+          : error.message);
+    } finally {
+      fileInput.value = '';
+    }
+  });
+
+  document.querySelector('[data-view="registry"]')
+    .addEventListener('click', updateYears);
+
+  updateYears();
+})();
+</script>  
 </body></html>
 
 
