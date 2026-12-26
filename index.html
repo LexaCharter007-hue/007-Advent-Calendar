@@ -2445,6 +2445,12 @@ function normalizeBondRatings(value, opened) {
   filmDetails.forEach(([, actor]) => actorTotals.set(actor, (actorTotals.get(actor) || 0) + 1));
   const expandedStats = new Set();
 
+  function filmCountLabel(n) {
+    const last = n % 10, lastTwo = n % 100;
+    const word = n === 1 ? 'film' :
+      last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14) ? 'filmy' : 'filmów';
+    return n + ' ' + word;
+  }
   function windowLabel(day) {
     return day === 7 ? '007' : String(day).padStart(2, '0');
   }
@@ -2485,6 +2491,12 @@ function normalizeBondRatings(value, opened) {
     const maxPair = Math.max(0, ...pairs.values());
     const topPairs = [...pairs].filter(([, count]) => count === maxPair).map(([pair]) => pair);
 
+    const firstActors = [];
+    for (const actor of actorTotals.keys()) {
+      const first = entries.find(entry => entry && entry.actor === actor);
+      if (first) firstActors.push({ actor, first });
+    }
+    firstActors.sort((a, b) => a.first.day - b.first.day);
     const finishedActors = [];
     for (const [actor, total] of actorTotals) {
       const known = entries.filter(entry => entry && entry.actor === actor);
@@ -2503,7 +2515,7 @@ function normalizeBondRatings(value, opened) {
       }
     }
     return { count: entries.filter(Boolean).length, longest, streaks, maxGap, gaps,
-      maxPair, topPairs, firstFinished, finishedActors, coincidences };
+      maxPair, topPairs, firstFinished, firstActors, finishedActors, coincidences };
   }
 
   function decorateSeasonStats() {
@@ -2544,7 +2556,7 @@ function normalizeBondRatings(value, opened) {
         list.append(term, value);
       }
       add('Najdłuższa seria z tym samym aktorem', stats.longest ?
-        stats.streaks.map(s => s.actor + ' · ' + s.length + ' filmów · ' + windowLabel(s.start) + '–' + windowLabel(s.end)).join('\n') :
+        stats.streaks.map(s => s.actor + ' · ' + filmCountLabel(s.length) + ' · ' + windowLabel(s.start) + '–' + windowLabel(s.end)).join('\n') :
         'Brak odkrytych filmów.');
       add('Największa różnica lat premier kolejnych filmów', stats.maxGap >= 0 ?
         stats.gaps.map(([a,b]) => a.title + ' (' + a.year + ') → ' + b.title + ' (' + b.year + ') · ' + stats.maxGap + ' lat').join('\n') :
@@ -2555,6 +2567,9 @@ function normalizeBondRatings(value, opened) {
       add('Najwcześniej wyczerpana filmografia', stats.firstFinished.length ?
         stats.firstFinished.map(a => a.actor + ' · okienko ' + windowLabel(a.last.day)).join('\n') :
         'Żaden odtwórca nie ma jeszcze odkrytej całej filmografii w kalendarzu.');
+      add('Najwcześniej odkryty film każdego odtwórcy', stats.firstActors.length ?
+        stats.firstActors.map(a => a.actor + ' · ' + a.first.title + ' · okienko ' + windowLabel(a.first.day)).join('\n') :
+        'Brak odkrytych filmów.');
       add('Najpóźniej odkryty film każdego odtwórcy', stats.finishedActors.length ?
         stats.finishedActors.sort((a,b) => a.last.day - b.last.day)
           .map(a => a.actor + ' · ' + a.last.title + ' · okienko ' + windowLabel(a.last.day)).join('\n') :
