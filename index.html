@@ -165,6 +165,42 @@
   border-radius: 15px;
 }
 </style>
+<style>
+#calendarStatus.status {
+  border: 1px solid #d7b66b55;
+  border-left: 4px solid #d7b66b;
+  border-radius: 12px;
+  background: #1c232b;
+  color: #f7f2e7;
+  padding: clamp(14px, 2.5vw, 22px);
+  font: 16px/1.5 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+#calendarStatus .calendar-status-title {
+  display: block;
+  color: #f0d48c;
+  font-size: clamp(18px, 3vw, 21px);
+  margin-bottom: 5px;
+}
+#calendarStatus p { margin: 6px 0 0; }
+.bond-sim-dialog {
+  width: min(94vw, 700px); max-height: 94vh; overflow: auto;
+  background: #10161d; color: #f7f2e7; border: 1px solid #d7b66b66;
+  border-radius: 18px; padding: clamp(16px, 4vw, 28px);
+}
+.bond-sim-dialog::backdrop { background: #000c; }
+.bond-sim-dialog h2 { font-weight: normal; color: #f0d48c; margin: 0 0 6px; }
+.bond-sim-status {
+  border: 1px solid #d7b66b55; border-left: 4px solid #d7b66b;
+  border-radius: 12px; background: #1c232b; padding: 16px;
+  margin: 16px 0; font: 16px/1.5 Arial, sans-serif;
+}
+.bond-sim-status strong { display: block; color: #f0d48c; font-size: 19px; }
+.bond-sim-status p { margin: 6px 0 0; }
+.bond-sim-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.bond-sim-dialog .board { width: min(100%, 560px); }
+.bond-sim-dialog .door .num { font-size: clamp(16px, 4vw, 28px); }
+</style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
@@ -2044,6 +2080,120 @@ function normalizeBondRatings(value, opened) {
     decorateRatings();
   };
   renderRegistry();
+})();
+</script>
+<script>
+(function() {
+  function decorateCalendarStatus() {
+    const host = document.querySelector('#calendarStatus');
+    if (!host) return;
+    const record = activeRecord(false);
+    const today = seasonDay();
+    if (trial || !today || !record?.opened?.includes(today)) return;
+    const title = document.createElement('strong');
+    title.className = 'calendar-status-title';
+    title.textContent = 'Dzisiejsze okienko zostało otwarte';
+    const message = document.createElement('p');
+    message.textContent = today === 25 ? 'To ostatnie okienko sezonu.' :
+      'Dzisiejsze okienko już zostało otwarte. Kolejne okienko otworzy się następnego dnia.';
+    const film = document.createElement('p');
+    film.textContent = 'Film dnia · ' + record.assignment[today - 1];
+    host.replaceChildren(title, message, film);
+  }
+  const originalRefresh = refresh;
+  refresh = function() { originalRefresh(); decorateCalendarStatus(); };
+  decorateCalendarStatus();
+})();
+</script>
+<script>
+(function() {
+  const modes = document.querySelector('#settingsModes');
+  if (!modes) return;
+  const launch = document.createElement('button');
+  launch.type = 'button';
+  launch.textContent = 'Symulacja sezonu 2027';
+  launch.style.marginTop = '10px';
+  modes.append(launch);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'bond-sim-dialog';
+  dialog.setAttribute('aria-labelledby', 'bondSimTitle');
+  dialog.innerHTML =
+    '<h2 id="bondSimTitle">Symulacja sezonu 2027</h2>' +
+    '<p>Osobna symulacja. Prawdziwy rejestr pozostaje bez zmian.</p>' +
+    '<div class="bond-sim-status" role="status" aria-live="polite">' +
+    '<strong class="sim-status-title"></strong><p class="sim-status-text"></p><p class="sim-film"></p></div>' +
+    '<div class="bond-sim-actions"><button type="button" class="sim-next">Następny dzień</button>' +
+    '<button type="button" class="sim-reset">Zacznij od nowa</button>' +
+    '<button type="button" class="sim-close">Zamknij</button></div>' +
+    '<div class="board-wrap"><section class="board sim-board" aria-label="Plansza symulacji"></section></div>';
+  document.body.append(dialog);
+  const board = dialog.querySelector('.sim-board');
+  const next = dialog.querySelector('.sim-next');
+  const coords = layout(2027);
+  let day = 1, opened = new Set(), assignment = shuffledFilms();
+  function dateLabel(n) {
+    const date = new Date(2027, 10, 29 + n);
+    return String(date.getDate()).padStart(2, '0') + '.' +
+      String(date.getMonth() + 1).padStart(2, '0') + '.2027';
+  }
+  function draw() {
+    const done = opened.has(day);
+    const posterName = document.querySelector('#poster').value;
+    board.style.backgroundImage = 'url("posters/' + encodeURIComponent(posterName + '.webp') + '")';
+    board.replaceChildren();
+    const frame = document.createElement('div');
+    frame.className = 'frame';
+    board.append(frame);
+    const caption = document.createElement('div');
+    caption.className = 'board-caption';
+    caption.textContent = 'For your eyes only · 007';
+    board.append(caption);
+    for (let i = 1; i <= 25; i++) {
+      if (opened.has(i)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'door';
+      button.style.left = coords[i - 1].x + '%';
+      button.style.top = coords[i - 1].y + '%';
+      button.disabled = i !== day;
+      button.setAttribute('aria-label', 'Dzień ' + i);
+      const number = document.createElement('span');
+      number.className = 'num';
+      number.textContent = i === 7 ? '007' : String(i).padStart(2, '0');
+      button.append(number);
+      button.addEventListener('click', function() {
+        if (i !== day || opened.has(i)) return;
+        opened.add(i);
+        draw();
+        if (!next.disabled) next.focus();
+      });
+      board.append(button);
+    }
+    const heading = dialog.querySelector('.sim-status-title');
+    const message = dialog.querySelector('.sim-status-text');
+    dialog.querySelector('.sim-film').textContent = done ? 'Film dnia · ' + assignment[day - 1] : '';
+    if (done && day === 25) {
+      heading.textContent = 'Mission accomplished';
+      message.textContent = 'Wszystkie 25 okienek zostało otwartych.';
+    } else if (done) {
+      heading.textContent = 'Dzisiejsze okienko zostało otwarte';
+      message.textContent = 'Dzisiejsze okienko już zostało otwarte. Kolejne okienko otworzy się następnego dnia.';
+    } else {
+      heading.textContent = 'Dzień ' + (day === 7 ? '007' : String(day).padStart(2, '0')) + ' · ' + dateLabel(day);
+      message.textContent = 'Otwórz dzisiejsze okienko. Pozostałe będą dostępne w kolejnych dniach.';
+    }
+    next.disabled = !done || day === 25;
+    next.textContent = day < 25 ? 'Następny dzień · ' + dateLabel(day + 1) : 'Koniec sezonu';
+  }
+  launch.addEventListener('click', function() { draw(); dialog.showModal(); });
+  next.addEventListener('click', function() {
+    if (!opened.has(day) || day >= 25) return;
+    day++; draw();
+  });
+  dialog.querySelector('.sim-reset').addEventListener('click', function() {
+    day = 1; opened = new Set(); assignment = shuffledFilms(); draw();
+  });
+  dialog.querySelector('.sim-close').addEventListener('click', function() { dialog.close(); });
 })();
 </script>
 </body></html>
