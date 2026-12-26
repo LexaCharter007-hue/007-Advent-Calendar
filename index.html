@@ -524,6 +524,226 @@ showReveal = function(day, name) {
 
   updateYears();
 })();
+</script>
+<script>
+(function() {
+  const main = document.querySelector('.main');
+  const nav = document.querySelector('.nav');
+
+  // Zakładka Ustawienia
+  const settingsButton = document.createElement('button');
+  settingsButton.type = 'button';
+  settingsButton.textContent = 'Ustawienia';
+  settingsButton.dataset.view = 'settings';
+  nav.append(settingsButton);
+
+  // Ekran Ustawienia
+  const settings = document.createElement('section');
+  settings.id = 'settingsView';
+  settings.className = 'view';
+
+  settings.innerHTML = `
+    <header class="head">
+      <div>
+        <div class="eyebrow">007 · Personalizacja</div>
+        <h1>Ustawienia</h1>
+      </div>
+    </header>
+
+    <section class="settings-group">
+      <h2>Wygląd</h2>
+      <div id="settingsAppearance"></div>
+    </section>
+
+    <section class="settings-group">
+      <h2>Dane</h2>
+      <div id="settingsData"></div>
+      <button id="openSeasonArchive" type="button">
+        Archiwum sezonu
+      </button>
+    </section>
+
+    <section class="settings-group">
+      <h2>Tryby</h2>
+      <div id="settingsModes"></div>
+    </section>
+  `;
+
+  main.append(settings);
+
+  // Przełączanie zakładek
+  settingsButton.addEventListener('click', () => {
+    document.querySelectorAll('.nav button')
+      .forEach(button => {
+        button.classList.toggle(
+          'active', button === settingsButton
+        );
+      });
+
+    document.querySelectorAll('.view')
+      .forEach(view => {
+        view.classList.toggle(
+          'active', view === settings
+        );
+      });
+  });
+
+  // WYGLĄD — przeniesienie wyboru plakatu
+  const posterLabel =
+    document.querySelector('#poster').closest('label');
+
+  const appearance =
+    document.querySelector('#settingsAppearance');
+
+  appearance.append(posterLabel);
+
+  // Usunięcie pustej podpowiedzi z głównego ekranu
+  const hint = document.querySelector('.toolbar .hint');
+  if (hint) hint.remove();
+
+  // DANE — przeniesienie eksportu i importu
+  const backupYear = document.querySelector('#backupYear');
+
+  if (backupYear) {
+    const backupPanel = backupYear.closest('.panel');
+
+    if (backupPanel) {
+      const heading = backupPanel.querySelector('h2');
+      if (heading) heading.remove();
+
+      document.querySelector('#settingsData')
+        .prepend(backupPanel);
+    }
+  }
+
+  // Archiwum otwiera istniejący rejestr sezonów
+  document.querySelector('#openSeasonArchive')
+    .addEventListener('click', () => {
+      document.querySelector('[data-view="registry"]')
+        .click();
+    });
+
+  // TRYBY — przeniesienie istniejących przycisków
+  const modes = document.querySelector('#settingsModes');
+  const trialStrip = document.querySelector('.trial-strip');
+
+  modes.append(trialStrip);
+
+  // Przycisk zapisu poprzedniego sezonu próbnego
+  let archiveButton =
+    document.querySelector('#archiveTrial');
+
+  if (!archiveButton) {
+    archiveButton = Array.from(
+      document.querySelectorAll('button')
+    ).find(button =>
+      button.textContent.trim() ===
+      'Zapisz próbny sezon jako poprzedni'
+    );
+  }
+
+  // Jeśli mechanizm historii nie utworzył przycisku
+  if (!archiveButton) {
+    archiveButton = document.createElement('button');
+    archiveButton.type = 'button';
+    archiveButton.textContent =
+      'Zapisz tryb próbny sezonu jako poprzedni';
+
+    archiveButton.addEventListener('click', () => {
+      if (!trial) {
+        alert('Najpierw włącz tryb próbny.');
+        return;
+      }
+
+      const record = readRecord(activeYear, true);
+
+      if (!record || !record.opened.length) {
+        alert('Najpierw odkryj próbne okienko.');
+        return;
+      }
+
+      const key = 'bond:trial:archive:' + activeYear;
+
+      if (localStorage.getItem(key) &&
+          !confirm('Zastąpić poprzednią kopię próbną?')) {
+        return;
+      }
+
+      localStorage.setItem(key, JSON.stringify(record));
+      alert('Zapisano poprzedni sezon próbny.');
+    });
+  }
+
+  modes.append(archiveButton);
+
+  // Wygląd ustawień
+  const style = document.createElement('style');
+
+  style.textContent = `
+    .settings-group {
+      background: #10161de6;
+      border: 1px solid #d7b66b33;
+      border-radius: 12px;
+      padding: clamp(16px, 3vw, 26px);
+      margin-bottom: 18px;
+    }
+
+    .settings-group h2 {
+      color: #d7b66b;
+      font: 20px Georgia, serif;
+      margin: 0 0 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #d7b66b33;
+    }
+
+    .settings-group label {
+      color: #f7f2e7;
+    }
+
+    .settings-group .panel {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+    }
+
+    .settings-group .trial-strip {
+      flex-wrap: wrap;
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+
+    .settings-group button {
+      height: auto;
+      min-height: 38px;
+      margin: 4px 4px 4px 0;
+      padding: 8px 14px;
+      border-radius: 5px;
+    }
+
+    .settings-group #archiveTrial[hidden] {
+      display: none;
+    }
+
+    .nav {
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 760px) {
+      .sidebar {
+        flex-wrap: wrap;
+      }
+
+      .settings-group select {
+        max-width: 100%;
+        min-width: 0;
+      }
+    }
+  `;
+
+  document.head.append(style);
+})();
 </script>  
 </body></html>
 
