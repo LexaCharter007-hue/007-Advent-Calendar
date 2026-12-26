@@ -251,48 +251,6 @@ historyLine.style.cssText = `
 
 document.querySelector('.reveal-inner').append(historyLine);
 
-// Dodatkowy przycisk do testowania historii
-const archiveButton = document.createElement('button');
-archiveButton.type = 'button';
-archiveButton.textContent = 'Zapisz próbny sezon jako poprzedni';
-
-document.querySelector('.trial-strip').append(archiveButton);
-
-function updateArchiveButton() {
-  archiveButton.hidden = !trial;
-}
-
-updateArchiveButton();
-
-document.querySelector('#trialToggle')
-  .addEventListener('change', updateArchiveButton);
-
-document.querySelector('#resetTrial')
-  .addEventListener('click', updateArchiveButton);
-
-archiveButton.addEventListener('click', () => {
-  const record = readRecord(activeYear, true);
-
-  if (!record || !record.opened.length) {
-    alert('Najpierw odkryj przynajmniej jedno próbne okienko.');
-    return;
-  }
-
-  const key = 'bond:trial:archive:' + activeYear;
-
-  if (localStorage.getItem(key) &&
-      !confirm('Zastąpić poprzednią kopię próbną?')) {
-    return;
-  }
-
-  localStorage.setItem(key, JSON.stringify(record));
-
-  alert(
-    'Zapisano próbny sezon ' + activeYear +
-    '. Możesz teraz zresetować wersję próbną i sprawdzić kolejny sezon.'
-  );
-});
-
 // Zachowujemy dotychczasowy ekran odkrywania
 const originalShowReveal = showReveal;
 
@@ -696,52 +654,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
   modes.append(trialStrip);
 
-  // Przycisk zapisu poprzedniego sezonu próbnego
-  let archiveButton =
-    document.querySelector('#archiveTrial');
-
-  if (!archiveButton) {
-    archiveButton = Array.from(
-      document.querySelectorAll('button')
-    ).find(button =>
-      button.textContent.trim() ===
-      'Zapisz próbny sezon jako poprzedni'
-    );
-  }
-
-  // Jeśli mechanizm historii nie utworzył przycisku
-  if (!archiveButton) {
-    archiveButton = document.createElement('button');
-    archiveButton.type = 'button';
-    archiveButton.textContent =
-      'Zapisz tryb próbny sezonu jako poprzedni';
-
-    archiveButton.addEventListener('click', () => {
-      if (!trial) {
-        alert('Najpierw włącz tryb próbny.');
-        return;
-      }
-
-      const record = readRecord(activeYear, true);
-
-      if (!record || !record.opened.length) {
-        alert('Najpierw odkryj próbne okienko.');
-        return;
-      }
-
-      const key = 'bond:trial:archive:' + activeYear;
-
-      if (localStorage.getItem(key) &&
-          !confirm('Zastąpić poprzednią kopię próbną?')) {
-        return;
-      }
-
-      localStorage.setItem(key, JSON.stringify(record));
-      alert('Zapisano poprzedni sezon próbny.');
-    });
-  }
-
-  modes.append(archiveButton);
+  
 
   // Wygląd ustawień
   const style = document.createElement('style');
