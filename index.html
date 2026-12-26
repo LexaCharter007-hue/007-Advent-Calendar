@@ -1623,6 +1623,283 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
   renderRegistry();
 })();
+</script>
+<script>
+(function() {
+  const panel = document.createElement('section');
+  panel.className = 'panel';
+  panel.style.marginTop = '20px';
+
+  panel.innerHTML = `
+    <h2>Porównaj z agentem</h2>
+
+    <p>Wymieńcie się kodami odkrytych dni sezonu.</p>
+
+    <label for="compareYear">Sezon</label>
+    <select id="compareYear"></select>
+
+    <div style="margin:12px 0">
+      <button id="generateAgentCode" type="button">
+        Generuj mój kod
+      </button>
+    </div>
+
+    <textarea id="agentCode" rows="4" readonly
+      placeholder="Tutaj pojawi się Twój kod"
+      style="width:100%"></textarea>
+
+    <button id="copyAgentCode" type="button">
+      Kopiuj kod
+    </button>
+
+    <hr style="border:0;border-top:1px solid #ffffff33;margin:20px 0">
+
+    <textarea id="friendCode" rows="4"
+      placeholder="Wklej kod znajomego"
+      style="width:100%"></textarea>
+
+    <button id="compareAgent" type="button">
+      Porównaj sezony
+    </button>
+
+    <div id="agentComparison" role="status"></div>
+  `;
+
+  document.querySelector('#registryContent').before(panel);
+
+  const yearSelect = panel.querySelector('#compareYear');
+  const output = panel.querySelector('#agentCode');
+  const result = panel.querySelector('#agentComparison');
+
+  const actors = [
+    'Sean Connery',
+    'Sean Connery',
+    'Sean Connery',
+    'Sean Connery',
+    'Sean Connery',
+    'George Lazenby',
+    'Sean Connery',
+    ...Array(7).fill('Roger Moore'),
+    ...Array(2).fill('Timothy Dalton'),
+    ...Array(4).fill('Pierce Brosnan'),
+    ...Array(5).fill('Daniel Craig')
+  ];
+
+  function actorFor(film) {
+    return actors[films.indexOf(film)] || 'Nieznany';
+  }
+
+  // Czy właściwy dzień już nadszedł?
+  function dayAvailable(year, day) {
+    const date = new Date(year, 10, 30 + day - 1);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return date <= today;
+  }
+
+  function updateYears() {
+    const selected = yearSelect.value;
+
+    const years = Object.keys(localStorage)
+      .filter(key => /^bond:year:\d{4}$/.test(key))
+      .map(key => key.slice('bond:year:'.length))
+      .sort((a, b) => Number(b) - Number(a));
+
+    yearSelect.replaceChildren();
+
+    years.forEach(year => {
+      yearSelect.add(new Option('Season ' + year, year));
+    });
+
+    if (years.includes(selected)) {
+      yearSelect.value = selected;
+    }
+
+    panel.querySelector('#generateAgentCode').disabled =
+      !years.length;
+  }
+
+  function availableEntries(year) {
+    const record = readRecord(year, false);
+    if (!record) return [];
+
+    return record.opened
+      .filter(day =>
+        Number.isInteger(day) &&
+        day >= 1 &&
+        day <= 25 &&
+        dayAvailable(year, day) &&
+        films.includes(record.assignment[day - 1])
+      )
+      .sort((a, b) => a - b)
+      .map(day => ({
+        day,
+        film: record.assignment[day - 1]
+      }));
+  }
+
+  function encodeCode(data) {
+    const bytes = new TextEncoder()
+      .encode(JSON.stringify(data));
+
+    return 'B007-' + btoa(
+      Array.from(bytes, byte =>
+        String.fromCharCode(byte)
+      ).join('')
+    );
+  }
+
+  function decodeCode(code) {
+    if (!code.startsWith('B007-') || code.length > 20000) {
+      throw new Error('Nieprawidłowy kod.');
+    }
+
+    const bytes = Uint8Array.from(
+      atob(code.slice(5)),
+      char => char.charCodeAt(0)
+    );
+
+    const data = JSON.parse(
+      new TextDecoder().decode(bytes)
+    );
+
+    if (
+      data.version !== 1 ||
+      !Number.isInteger(data.year) ||
+      data.year < 1900 ||
+      data.year > 9999 ||
+      !Array.isArray(data.entries) ||
+      data.entries.length > 25
+    ) {
+      throw new Error('Nieobsługiwany kod sezonu.');
+    }
+
+    const seen = new Set();
+
+    for (const entry of data.entries) {
+      if (
+        !entry ||
+        !Number.isInteger(entry.day) ||
+        entry.day < 1 ||
+        entry.day > 25 ||
+        seen.has(entry.day) ||
+        !films.includes(entry.film) ||
+        !dayAvailable(data.year, entry.day)
+      ) {
+        throw new Error('Kod zawiera nieprawidłowe dni.');
+      }
+
+      seen.add(entry.day);
+    }
+
+    return data;
+  }
+
+  panel.querySelector('#generateAgentCode')
+    .addEventListener('click', () => {
+      const year = Number(yearSelect.value);
+      const entries = availableEntries(year);
+
+      if (!entries.length) {
+        result.textContent = 'Brak odkrytych dni do udostępnienia.';
+        return;
+      }
+
+      output.value = encodeCode({
+        version: 1,
+        year,
+        entries
+      });
+
+      result.textContent =
+        `Kod obejmuje ${entries.length} odkrytych dni.`;
+    });
+
+  panel.querySelector('#copyAgentCode')
+    .addEventListener('click', async () => {
+      if (!output.value) return;
+
+      try {
+        await navigator.clipboard.writeText(output.value);
+        result.textContent = 'Kod skopiowany.';
+      } catch {
+        output.focus();
+        output.select();
+        result.textContent = 'Skopiuj zaznaczony kod ręcznie.';
+      }
+    });
+
+  panel.querySelector('#compareAgent')
+    .addEventListener('click', () => {
+      result.replaceChildren();
+
+      try {
+        const friend = decodeCode(
+          panel.querySelector('#friendCode').value.trim()
+        );
+
+        const year = Number(yearSelect.value);
+
+        if (friend.year !== year) {
+          throw new Error('Wybierz ten sam rok sezonu.');
+        }
+
+        const mine = availableEntries(year);
+
+        const common = mine.filter(item =>
+          friend.entries.some(f => f.day === item.day)
+        );
+
+        if (!common.length) {
+          result.textContent =
+            'Brak wspólnie odkrytych dni do porównania.';
+          return;
+        }
+
+        let matches = 0;
+
+        const list = document.createElement('div');
+
+        common.forEach(item => {
+          const other = friend.entries.find(
+            f => f.day === item.day
+          );
+
+          const same = item.film === other.film;
+          if (same) matches++;
+
+          const row = document.createElement('p');
+
+          row.textContent =
+            `Dzień ${item.day === 7 ? '007' :
+              String(item.day).padStart(2, '0')} · ` +
+            `${same ? '✓ ' : ''}${item.film} ` +
+            `/ ${other.film} · ` +
+            `${actorFor(item.film)} / ${actorFor(other.film)}` +
+            `${item.day === 25 ? ' · Wigilia' : ''}`;
+
+          list.append(row);
+        });
+
+        const summary = document.createElement('h3');
+        const percent = Math.round(matches / common.length * 100);
+
+        summary.textContent =
+          `Zgodność ${matches}/${common.length} · ${percent}%`;
+
+        result.append(summary, list);
+
+      } catch (error) {
+        result.textContent = error.message || 'Nie udało się odczytać kodu.';
+      }
+    });
+
+  updateYears();
+
+  document.querySelector('[data-view="registry"]')
+    .addEventListener('click', updateYears);
+})();
 </script>  
 </body></html>
 
