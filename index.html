@@ -308,6 +308,126 @@
 .bond-season-stats dd { margin: 3px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 .bond-season-stats .stats-note { color: #aab0b5; margin: 8px 0 0; }
 </style>
+<script>
+(function() {
+  const themes = [
+    { id: 'champagne', name: 'Champagne Gold · domyślny', bg: '#111111', accent: '#D4B77A' },
+    { id: 'oxblood', name: 'Oxblood', bg: '#111111', accent: '#6B182B' },
+    { id: 'silver', name: 'Carbon Black / Silver', bg: '#101010', accent: '#BFC3C7' },
+    { id: 'navy', name: 'Midnight Navy / Silver', bg: '#101D35', accent: '#B7C0CC' },
+    { id: 'green', name: 'Bottle Green', bg: '#111111', accent: '#154D3B' },
+    { id: 'copper', name: 'Charcoal / Copper', bg: '#292B2E', accent: '#B5794D' },
+    { id: 'ivory', name: 'Black / Ivory', bg: '#101010', accent: '#E8E2D3' },
+    { id: 'ice', name: 'Obsidian / Ice Blue', bg: '#11151B', accent: '#A4C8DC' },
+    { id: 'espresso', name: 'Espresso / Antique Gold', bg: '#38251D', accent: '#C6A15B' }
+  ];
+  const root = document.documentElement;
+  const key = 'bond:theme:v1';
+  function tint(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return '#' + channels.map(c => Math.round(c * 0.62 + 255 * 0.38).toString(16).padStart(2, '0')).join('');
+  }
+  function apply(id, save = true) {
+    const theme = themes.find(t => t.id === id) || themes[0];
+    root.dataset.bondTheme = theme.id;
+    root.style.setProperty('--theme-bg', theme.bg);
+    root.style.setProperty('--theme-accent', theme.accent);
+    root.style.setProperty('--theme-text', tint(theme.accent));
+    if (save) {
+      try { localStorage.setItem(key, theme.id); } catch {}
+    }
+    return theme;
+  }
+  let saved = 'champagne';
+  try { saved = localStorage.getItem(key) || saved; } catch {}
+  apply(saved, false);
+  window.bondThemes = themes;
+  window.bondApplyTheme = apply;
+  window.bondThemeColor = function(kind, fallback) {
+    const theme = themes.find(t => t.id === root.dataset.bondTheme);
+    if (!theme || theme.id === 'champagne') return fallback;
+    return kind === 'bg' ? theme.bg : kind === 'text' ? tint(theme.accent) : theme.accent;
+  };
+})();
+</script>
+<style>
+/* Motywy aplikacji. Domyślny wygląd pozostaje bez zmian. */
+html[data-bond-theme]:not([data-bond-theme="champagne"]) {
+  --gold: var(--theme-text) !important;
+  --gold-soft: var(--theme-text) !important;
+  --ink: var(--theme-bg) !important;
+  --panel: color-mix(in srgb, var(--theme-bg) 88%, white 4%) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) body {
+  background: var(--theme-bg) !important;
+  color: #f7f2e7;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .sidebar,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .panel,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .settings-group,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .season-archive,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .year-folder,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .bond-season-stats,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .status,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .trial-strip,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .bond-sim-status {
+  background: color-mix(in srgb, var(--theme-bg) 91%, white) !important;
+  border-color: color-mix(in srgb, var(--theme-accent) 55%, transparent) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .archive-inner-folder,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .settings-group .panel {
+  background: transparent !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .board,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .frame,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .door,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .reveal-rule,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .archive-season-row,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .settings-group h2,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .progress,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) button,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) select {
+  border-color: color-mix(in srgb, var(--theme-accent) 70%, transparent) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .brand,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .eyebrow,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .settings-group h2,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .season-archive h2,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .bond-season-stats dt,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .bond-season-stats summary,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .calendar-status-title,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .complete-number,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .complete-title,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .complete-count,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .door .num,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .archive-arrow,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .archive-badge.active {
+  color: var(--theme-text) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .nav button.active,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .progress i,
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .complete-progress i {
+  background: var(--theme-accent) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) .nav button.active {
+  color: var(--theme-text) !important;
+  background: color-mix(in srgb, var(--theme-accent) 24%, var(--theme-bg)) !important;
+}
+html[data-bond-theme]:not([data-bond-theme="champagne"]) dialog {
+  background-color: var(--theme-bg) !important;
+  border-color: var(--theme-accent) !important;
+}
+.bond-theme-picker {
+  border-bottom: 1px solid #d7b66b44;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+}
+.bond-theme-picker h3 { font: 18px Georgia, serif; color: var(--gold); margin: 0 0 10px; }
+.bond-theme-picker select { width: min(100%, 360px); min-width: 0; }
+.bond-theme-preview { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 13px Arial, sans-serif; }
+.bond-theme-swatch { width: 22px; height: 22px; border: 1px solid #ffffff55; border-radius: 50%; }
+</style>
 </head><body><div class="intro" id="intro" aria-label="James Bond 007 intro"><div class="intro-stage gun-stage"><img src="posters/Intro.jpg" alt="Lufa pistoletu"></div><div class="intro-stage logo-stage"><img src="posters/007.jpg" alt="007"></div><button class="intro-skip" id="skipIntro" type="button">Pomiń intro</button></div><div class="app"><aside class="sidebar"><div class="brand">Merry Christmas<strong>007</strong></div><nav class="nav" aria-label="Menu główne"><button class="active" data-view="calendar">Kalendarz</button><button data-view="registry">Rejestr</button></nav><div class="side-note">Poufne. Przeznaczone wyłącznie dla agentów 007.</div></aside><main class="main"><section class="view active" id="calendarView"><header class="head"><div><div class="eyebrow">For your eyes only · 007</div><h1>Kalendarz adwentowy</h1><p>25 filmów. 25 dni. Jedna misja na każdy poranek.</p></div></header><div class="trial-strip"><label><input id="trialToggle" type="checkbox"> Tryb próbny</label><span>Dowolne okienko możesz otworzyć bez względu na datę.</span><button id="resetTrial" type="button">Resetuj wersję próbną</button></div><section class="panel toolbar" aria-label="Personalizacja planszy"><label for="poster">Okładka planszy<select id="poster"></select></label><button id="shuffle" type="button">Losuj układ okienek</button><button id="resetLayout" type="button">Przywróć układ</button><span class="hint">Wybierz plakat. Odkrywaj film po filmie.</span></section><div id="calendarStatus" class="status" aria-live="polite"></div><div class="board-wrap"><section class="board" id="board" aria-label="Plansza kalendarza adwentowego"><div class="frame"></div><div class="board-caption">For your eyes only · 007</div><div class="reveal" id="reveal" aria-hidden="true"><button class="reveal-close" id="closeReveal" type="button">Zamknij ×</button><div class="reveal-inner"><div class="reveal-kicker" id="revealDay"></div><div class="reveal-rule"></div><h2 id="revealTitle"></h2><div class="reveal-rule"></div></div></div></section></div></section><section class="view" id="registryView"><header class="head"><div><div class="eyebrow">Akta operacyjne</div><h1>Rejestr</h1><p>Postęp, przydzielone filmy i status seansów.</p></div></header><div id="registryContent"></div><p class="small-note">Rejestr jest przechowywany w tej przeglądarce. Każdy folder roku odpowiada osobnemu sezonowi adwentowemu.</p></section></main></div>
 <dialog id="seasonComplete" class="season-complete">
   <div class="complete-number">007</div>
@@ -986,14 +1106,14 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     const ctx = canvas.getContext('2d');
 
     // Czarne tło
-    ctx.fillStyle = '#101010';
+    ctx.fillStyle = window.bondThemeColor('bg', '#101010');
     ctx.fillRect(0, 0, 1000, 1320);
 
     // Plakat 1000 × 1000
     ctx.drawImage(img, 0, 0, 1000, 1000);
 
     // Złota linia
-    ctx.fillStyle = '#d7b66b';
+    ctx.fillStyle = window.bondThemeColor('accent', '#d7b66b');
     ctx.fillRect(70, 1024, 860, 2);
 
     ctx.textAlign = 'center';
@@ -1001,7 +1121,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
     // Nazwa kalendarza
     ctx.font = '32px Arial';
-    ctx.fillStyle = '#dfb943';
+    ctx.fillStyle = window.bondThemeColor('accent', '#dfb943');
     ctx.fillText('007 Advent Calendar', 500, 1065);
 
     // Dzień i sezon
@@ -1028,7 +1148,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
     if (isTrial) {
       ctx.font = '18px Arial';
-      ctx.fillStyle = '#d7b66b';
+      ctx.fillStyle = window.bondThemeColor('accent', '#d7b66b');
       ctx.fillText('Test mode', 500, 1290);
     }
 
@@ -1249,11 +1369,11 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     const ctx = canvas.getContext('2d');
 
     // Czarne tło
-    ctx.fillStyle = '#090909';
+    ctx.fillStyle = window.bondThemeColor('bg', '#090909');
     ctx.fillRect(0, 0, 1600, 700);
 
     // Główna karta
-    ctx.fillStyle = '#141414';
+    ctx.fillStyle = window.bondThemeColor('bg', '#141414');
     ctx.beginPath();
     ctx.roundRect(2, 2, 1596, 696, 32);
     ctx.fill();
@@ -1265,7 +1385,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const gold = '#dfb943';
+    const gold = window.bondThemeColor('accent', '#dfb943');
 
     // 007
     ctx.fillStyle = gold;
@@ -1390,27 +1510,27 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     canvas.width = 1600;
     canvas.height = 1900;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#141414';
+    ctx.fillStyle = window.bondThemeColor('bg', '#141414');
     ctx.fillRect(0, 0, 1600, 1900);
-    ctx.strokeStyle = '#d7b66b';
+    ctx.strokeStyle = window.bondThemeColor('accent', '#d7b66b');
     ctx.lineWidth = 3;
     ctx.strokeRect(25, 25, 1550, 1850);
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#dfb943';
+    ctx.fillStyle = window.bondThemeColor('accent', '#dfb943');
     ctx.font = 'bold 62px Arial';
     ctx.fillText('007 Advent Calendar', 70, 95);
     ctx.fillStyle = '#eee';
     ctx.font = '38px Arial';
     ctx.fillText('Season ' + year + ' · Kolejność losowania', 70, 163);
-    ctx.fillStyle = '#d7b66b';
+    ctx.fillStyle = window.bondThemeColor('accent', '#d7b66b');
     ctx.fillRect(70, 212, 1460, 2);
 
     // Pierwsze trzy plakaty, ułożone pionowo z nachodzeniem.
     const positions = [[1120, 260], [1120, 690], [1120, 1120]];
     for (let i = 2; i >= 0; i--) {
       const x = positions[i][0], y = positions[i][1], size = 410;
-      ctx.fillStyle = '#d7b66b';
+      ctx.fillStyle = window.bondThemeColor('accent', '#d7b66b');
       ctx.fillRect(x - 4, y - 4, size + 8, size + 8);
       ctx.drawImage(images[i], x, y, size, size);
     }
@@ -1418,7 +1538,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     for (let i = 0; i < 25; i++) {
       const y = 273 + i * 61;
       const label = i === 6 ? '007' : String(i + 1).padStart(2, '0');
-      ctx.fillStyle = '#dfb943';
+      ctx.fillStyle = window.bondThemeColor('accent', '#dfb943');
       ctx.font = 'bold 34px Arial';
       ctx.fillText(label, 75, y);
       const title = record.assignment[i];
@@ -1431,7 +1551,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       ctx.fillStyle = '#f2eee5';
       ctx.fillText(title, 185, y);
     }
-    ctx.fillStyle = '#d7b66b';
+    ctx.fillStyle = window.bondThemeColor('accent', '#d7b66b');
     ctx.fillRect(70, 1810, 1460, 2);
     ctx.textAlign = 'center';
     ctx.font = '28px Arial';
@@ -2589,6 +2709,37 @@ function normalizeBondRatings(value, opened) {
     decorateSeasonStats();
   };
   renderRegistry();
+})();
+</script>
+<script>
+(function() {
+  const appearance = document.querySelector('#settingsAppearance');
+  if (!appearance || !window.bondThemes) return;
+  const group = document.createElement('section');
+  group.className = 'bond-theme-picker';
+  group.innerHTML =
+    '<h3>Motyw kalendarza</h3>' +
+    '<label for="bondThemeSelect">Wybierz motyw</label><br>' +
+    '<select id="bondThemeSelect"></select>' +
+    '<div class="bond-theme-preview" aria-live="polite">' +
+    '<span class="bond-theme-swatch theme-bg-swatch"></span><span class="theme-bg-label"></span>' +
+    '<span class="bond-theme-swatch theme-accent-swatch"></span><span class="theme-accent-label"></span></div>';
+  appearance.prepend(group);
+  const select = group.querySelector('select');
+  window.bondThemes.forEach(theme => select.add(new Option(theme.name, theme.id)));
+  select.value = document.documentElement.dataset.bondTheme || 'champagne';
+  function previewTheme() {
+    const theme = window.bondThemes.find(t => t.id === select.value) || window.bondThemes[0];
+    group.querySelector('.theme-bg-swatch').style.background = theme.bg;
+    group.querySelector('.theme-accent-swatch').style.background = theme.accent;
+    group.querySelector('.theme-bg-label').textContent = 'Tło ' + theme.bg;
+    group.querySelector('.theme-accent-label').textContent = 'Akcent ' + theme.accent;
+  }
+  select.addEventListener('change', () => {
+    window.bondApplyTheme(select.value);
+    previewTheme();
+  });
+  previewTheme();
 })();
 </script>
 </body></html>
