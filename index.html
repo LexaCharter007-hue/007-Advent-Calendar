@@ -1373,15 +1373,35 @@ if (oldToolbar && oldToolbar.children.length === 0) {
   registry.before(archive);
 
   function renderSeasonArchive() {
-    const now = new Date();
-    const nextYear = now.getFullYear() + 1;
+    // Pobieramy istniejące rozwijane foldery sezonów
+    const folders = new Map();
 
-    const savedYears = Object.keys(localStorage)
-      .filter(key => /^bond:year:\d{4}$/.test(key))
-      .map(key => Number(key.slice('bond:year:'.length)));
+    registry.querySelectorAll('.year-folder')
+      .forEach(folder => {
+        const originalButton =
+          folder.querySelector('.folder-title');
 
-    const years = [...new Set([nextYear, ...savedYears])]
-      .sort((a, b) => b - a);
+        if (!originalButton) return;
+
+        const title =
+          originalButton.firstElementChild?.textContent || '';
+
+        // Próby pozostają oddzielone
+        if (title.includes('Wersja próbna')) return;
+
+        const match = title.match(/\b\d{4}\b/);
+
+        if (match) {
+          folders.set(Number(match[0]), folder);
+        }
+      });
+
+    const nextYear = new Date().getFullYear() + 1;
+
+    const years = [...new Set([
+      nextYear,
+      ...folders.keys()
+    ])].sort((a, b) => b - a);
 
     archive.innerHTML = '<h2>Archiwum sezonów</h2>';
 
@@ -1392,6 +1412,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
       const start = new Date(year, 10, 30);
       const end = new Date(year, 11, 25);
+      const now = new Date();
 
       let label;
       let state;
@@ -1413,7 +1434,20 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       const row = document.createElement('div');
       row.className = 'archive-season-row';
 
-      row.innerHTML = `
+      const folder = folders.get(year);
+
+      // Sezon posiadający zapis można rozwinąć
+      const header = document.createElement(
+        folder ? 'button' : 'div'
+      );
+
+      header.className = 'archive-season-header';
+
+      if (folder) {
+        header.type = 'button';
+      }
+
+      header.innerHTML = `
         <div class="archive-season-top">
           <strong>Sezon ${year}</strong>
           <span class="archive-badge ${state}">
@@ -1432,10 +1466,49 @@ if (oldToolbar && oldToolbar.children.length === 0) {
         ` : ''}
       `;
 
+      row.append(header);
+
+      if (folder) {
+        const originalButton =
+          folder.querySelector('.folder-title');
+
+        const body =
+          folder.querySelector('.folder-body');
+
+        // Ukrywamy dawny nagłówek folderu
+        originalButton.style.display = 'none';
+
+        folder.classList.add('archive-inner-folder');
+
+        const arrow = document.createElement('span');
+        arrow.className = 'archive-arrow';
+
+        header.querySelector('strong').prepend(arrow);
+
+        function updateArrow() {
+          arrow.textContent = body.hidden ? '▸ ' : '▾ ';
+          header.setAttribute(
+            'aria-expanded',
+            String(!body.hidden)
+          );
+        }
+
+        updateArrow();
+
+        header.addEventListener('click', () => {
+          // Wykorzystujemy dotychczasowe rozwijanie
+          originalButton.click();
+          updateArrow();
+        });
+
+        row.append(folder);
+      }
+
       archive.append(row);
     });
   }
 
+  // Wygląd archiwum
   const style = document.createElement('style');
 
   style.textContent = `
@@ -1465,6 +1538,18 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       padding-bottom: 0;
     }
 
+    .archive-season-header {
+      display: block;
+      width: 100%;
+      height: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      font: 16px Arial, sans-serif;
+    }
+
     .archive-season-top {
       display: flex;
       align-items: center;
@@ -1475,6 +1560,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
 
     .archive-season-top strong {
       font-size: 19px;
+      color: #eee;
     }
 
     .archive-badge {
@@ -1502,10 +1588,32 @@ if (oldToolbar && oldToolbar.children.length === 0) {
       color: #ccc;
       margin-top: 6px;
     }
+
+    .archive-arrow {
+      color: #d7b66b;
+      font-size: 15px;
+    }
+
+    .archive-inner-folder {
+      border: 0;
+      background: transparent;
+      margin: 0;
+    }
+
+    .archive-inner-folder .folder-body {
+      margin-top: 14px;
+      padding: 12px 0 0;
+    }
+
+    .archive-inner-folder .registry-list {
+      grid-template-columns:
+        repeat(auto-fill, minmax(200px, 1fr));
+    }
   `;
 
   document.head.append(style);
 
+  // Po każdej zmianie rejestru odświeżamy archiwum
   const previousRenderRegistry = renderRegistry;
 
   renderRegistry = function() {
@@ -1513,7 +1621,7 @@ if (oldToolbar && oldToolbar.children.length === 0) {
     renderSeasonArchive();
   };
 
-  renderSeasonArchive();
+  renderRegistry();
 })();
 </script>  
 </body></html>
